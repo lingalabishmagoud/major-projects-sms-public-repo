@@ -1,0 +1,32 @@
+# Miscellaneous
+*.class
+*.log
+*.lock
+*.webp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.idea/
+
+# Flutter/Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+ios/Flutter/App.framework
+ios/Flutter/Flutter.framework
+android/local.properties
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.env
+venv/
+env/
+
+# Backup
+_backup/
