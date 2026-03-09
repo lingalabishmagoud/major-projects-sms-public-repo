@@ -23,10 +23,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
+    } on AuthException catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid credentials'), backgroundColor: Colors.red),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Login failed: $e'), backgroundColor: Colors.red),
+          const SnackBar(content: Text('Login failed. Please try again.'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -54,7 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Manage your classes securely',
                   style: AppTheme.bodyMedium,
                   textAlign: TextAlign.center,
@@ -92,7 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('New Faculty? ', style: AppTheme.bodyMedium),
+                    Text('New Faculty? ', style: AppTheme.bodyMedium),
                     TextButton(
                       onPressed: () {
                         Navigator.push(

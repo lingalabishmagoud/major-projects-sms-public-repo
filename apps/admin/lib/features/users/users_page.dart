@@ -1,46 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
+import 'add_user_page.dart';
+import 'user_details_page.dart';
 
-class UsersPage extends ConsumerWidget {
+class UsersPage extends ConsumerStatefulWidget {
   const UsersPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UsersPage> createState() => _UsersPageState();
+}
+
+class _UsersPageState extends ConsumerState<UsersPage> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  late Future<List<AppUser>> _usersFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    _loadUsers();
+  }
+
+  void _loadUsers() {
+    _usersFuture = ref.read(adminRepositoryProvider).getAllUsers();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('User Management', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
+        title: const Text('User Management', style: TextStyle(color: Colors.white)),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: const IconThemeData(color: Colors.white),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white54,
+          indicatorColor: AppTheme.neonCyan,
+          tabs: const [
+            Tab(text: 'Students'),
+            Tab(text: 'Staff'),
+            Tab(text: 'Admins'),
+          ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // Add User Logic
-        },
-        backgroundColor: AppTheme.adminPrimary,
-        icon: const Icon(Icons.add),
-        label: const Text('Add User'),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 90),
+        child: FloatingActionButton.extended(
+          onPressed: () {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const AddUserPage()));
+          },
+          backgroundColor: AppTheme.adminPrimary,
+          icon: const Icon(Icons.add, color: Colors.white),
+          label: const Text('Add User', style: TextStyle(color: Colors.white)),
+        ),
       ),
       body: FutureBuilder<List<AppUser>>(
-        future: ref.read(adminRepositoryProvider).getAllUsers(),
+        future: _usersFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
           final users = snapshot.data ?? [];
+          
+          final students = users.where((u) => u.role == 'student').toList();
+          final staff = users.where((u) => u.role == 'teacher').toList();
+          final admins = users.where((u) => u.role == 'admin').toList();
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: users.length,
-            separatorBuilder: (c, i) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final user = users[index];
-              return _buildUserTile(user);
-            },
+          return TabBarView(
+            controller: _tabController,
+            children: [
+              _buildUserList(students),
+              _buildUserList(staff),
+              _buildUserList(admins),
+            ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildUserList(List<AppUser> users) {
+    if (users.isEmpty) {
+      return const Center(child: Text('No users in this category', style: TextStyle(color: Colors.grey)));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: users.length,
+      separatorBuilder: (c, i) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        return _buildUserTile(users[index]);
+      },
     );
   }
 
@@ -62,29 +120,69 @@ class UsersPage extends ConsumerWidget {
         roleIcon = Icons.person;
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: roleColor.withOpacity(0.1),
-          child: Icon(roleIcon, color: roleColor),
+    if (!user.isActive) {
+      roleColor = Colors.grey;
+    }
+
+    return GestureDetector(
+      onTap: () async {
+        final didUpdate = await Navigator.push(
+          context, 
+          MaterialPageRoute(builder: (_) => UserDetailsPage(user: user))
+        );
+        if (didUpdate == true) {
+          setState(() {
+            _loadUsers();
+          });
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2)),
+          ]
         ),
-        title: Text(user.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(user.email, style: TextStyle(color: Colors.grey.shade500)),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: roleColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(20),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          leading: Hero(
+            tag: 'avatar_${user.id}',
+            child: CircleAvatar(
+              backgroundColor: roleColor.withOpacity(0.1),
+              child: Icon(roleIcon, color: roleColor),
+            ),
           ),
-          child: Text(
-            user.role.toUpperCase(),
-            style: TextStyle(color: roleColor, fontWeight: FontWeight.bold, fontSize: 12),
+          title: Text(
+            user.fullName, 
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              decoration: user.isActive ? null : TextDecoration.lineThrough,
+              color: user.isActive ? Colors.black : Colors.grey,
+            )
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(user.email, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+              if (user.subRole != 'none')
+                Text(
+                  '↳ ${user.subRole.toUpperCase()}', 
+                  style: TextStyle(color: AppTheme.adminPrimary, fontSize: 11, fontWeight: FontWeight.bold)
+                ),
+            ],
+          ),
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: roleColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              user.isActive ? user.role.toUpperCase() : 'SUSPENDED',
+              style: TextStyle(color: roleColor, fontWeight: FontWeight.bold, fontSize: 10),
+            ),
           ),
         ),
       ),

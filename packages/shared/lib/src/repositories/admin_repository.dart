@@ -8,15 +8,25 @@ class AdminRepository {
   AdminRepository(this._supabase);
 
   Future<SystemStats> getSystemStats() async {
-    // Real App: Count queries on profiles table
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    return SystemStats(
-      totalStudents: 120,
-      totalTeachers: 15,
-      totalUsers: 138,
-      activeNow: 12,
-    );
+    try {
+      final studentList = await _supabase.from('profiles').select('id').eq('role', 'student');
+      final teacherList = await _supabase.from('profiles').select('id').eq('role', 'teacher');
+      final allList = await _supabase.from('profiles').select('id');
+      
+      return SystemStats(
+        totalStudents: (studentList as List).length,
+        totalTeachers: (teacherList as List).length,
+        totalUsers: (allList as List).length,
+        activeNow: 1, // Realtime presence tracking can be implemented here later
+      );
+    } catch (e) {
+      return SystemStats(
+        totalStudents: 0,
+        totalTeachers: 0,
+        totalUsers: 0,
+        activeNow: 0,
+      );
+    }
   }
 
   Future<List<AppUser>> getAllUsers() async {
@@ -32,6 +42,9 @@ class AdminRepository {
         email: e['email'] ?? 'No Email',
         fullName: e['full_name'] ?? 'Unknown',
         role: e['role'] ?? 'student',
+        subRole: e['sub_role'] ?? 'none',
+        isActive: e['is_active'] ?? true,
+        classId: e['class_id'],
         createdAt: DateTime.tryParse(e['created_at'].toString()),
       )).toList();
     } catch (e) {
@@ -52,6 +65,21 @@ class AdminRepository {
     throw UnimplementedError('Client-side user creation requires Service Role. Please use Seed script or Supabase Dashboard.');
   }
 
+  Future<void> updateUserProfile({
+    required String userId,
+    required bool isActive,
+    required String subRole,
+  }) async {
+    try {
+      await _supabase.from('profiles').update({
+        'is_active': isActive,
+        'sub_role': subRole,
+      }).eq('id', userId);
+    } catch (e) {
+      throw 'Failed to update user profile: $e';
+    }
+  }
+
   Future<void> createAnnouncement(String title, String content, String? targetRole) async {
     try {
       await _supabase.from('announcements').insert({
@@ -67,20 +95,22 @@ class AdminRepository {
 
   // Schedule Class
   Future<void> scheduleClass({
-    required String subjectName,
+    required String classId,
+    required String subjectId,
+    required String teacherId,
     required String dayOfWeek,
     required String startTime,
+    required String endTime,
     required String roomNumber,
   }) async {
-    // In a real app we would have a 'classes' or 'schedule' table.
-    // Our schema doesn't explicitly have a schedule table yet (only teacher_subjects/enrollments have indirect links, and subjects table).
-    // Let's create a NEW table 'class_schedule' in Supabase to support this feature properly.
-    
     try {
-      await _supabase.from('class_schedule').insert({
-        'subject_name': subjectName,
+      await _supabase.from('class_schedules').insert({
+        'class_id': classId,
+        'subject_id': subjectId,
+        'teacher_id': teacherId,
         'day_of_week': dayOfWeek,
         'start_time': startTime,
+        'end_time': endTime,
         'room_number': roomNumber,
       });
     } catch (e) {

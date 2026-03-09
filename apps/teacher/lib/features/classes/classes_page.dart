@@ -10,23 +10,23 @@ class ClassesPage extends ConsumerWidget {
     if (userId == null) return const Center(child: Text('Not logged in'));
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('My Classes', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
+        title: const Text('My Classes', style: TextStyle(color: Colors.white)),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: FutureBuilder<List<AssignedSubject>>(
         future: ref.read(teacherRepositoryProvider).getAssignedSubjects(userId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator(color: Colors.white));
           }
           final subjects = snapshot.data ?? [];
 
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 100),
             itemCount: subjects.length,
             separatorBuilder: (c, i) => const SizedBox(height: 16),
             itemBuilder: (context, index) {
@@ -39,42 +39,51 @@ class ClassesPage extends ConsumerWidget {
   }
 
   Widget _buildClassCard(BuildContext context, AssignedSubject subject) {
-    return StyledCard(
+    return SpringButton(
       onTap: () {
         // Navigate
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Chip(
-                label: Text(subject.code, style: const TextStyle(color: Colors.white)),
-                backgroundColor: AppTheme.teacherPrimary,
-              ),
-              Text('${subject.studentCount} Students', style: TextStyle(color: Colors.grey.shade600)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(subject.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          
-          Divider(color: Colors.grey.shade200),
-          const SizedBox(height: 8),
-          
-          Row(
-            children: [
-              Icon(Icons.schedule, size: 16, color: Colors.grey.shade500),
-              const SizedBox(width: 6),
-              Text(subject.timeSlot, style: AppTheme.bodyMedium),
-              const Spacer(),
-              Icon(Icons.meeting_room, size: 16, color: Colors.grey.shade500),
-              const SizedBox(width: 6),
-              Text(subject.roomNumber, style: AppTheme.bodyMedium),
-            ],
-          ),
-        ],
+      child: GlassContainer(
+        padding: const EdgeInsets.all(20),
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Chip(
+                  label: Text(subject.code, style: const TextStyle(color: Colors.white)),
+                  backgroundColor: AppTheme.teacherPrimary,
+                  side: BorderSide.none,
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
+                  child: Text('${subject.studentCount} Students', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(subject.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+            const SizedBox(height: 12),
+            
+            const Divider(color: Colors.white10),
+            const SizedBox(height: 8),
+            
+            Row(
+              children: [
+                const Icon(Icons.schedule, size: 16, color: Colors.white54),
+                const SizedBox(width: 6),
+                Text(subject.timeSlot, style: AppTheme.bodyMedium.copyWith(color: Colors.white70)),
+                const Spacer(),
+                const Icon(Icons.meeting_room, size: 16, color: Colors.white54),
+                const SizedBox(width: 6),
+                Text(subject.roomNumber, style: AppTheme.bodyMedium.copyWith(color: Colors.white70)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

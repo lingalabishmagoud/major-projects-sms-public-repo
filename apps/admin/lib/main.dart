@@ -23,8 +23,18 @@ class AdminApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Admin App',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppTheme.adminPrimary, 
+          brightness: Brightness.dark,
+        ),
         useMaterial3: true,
+        scaffoldBackgroundColor: AppTheme.backgroundDark,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+        ),
       ),
       home: const AuthGate(),
     );

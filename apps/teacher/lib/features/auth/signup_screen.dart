@@ -72,7 +72,7 @@ class _TeacherSignupScreenState extends ConsumerState<TeacherSignupScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Manage your classes and students effortlessly',
                     style: AppTheme.bodyMedium,
                     textAlign: TextAlign.center,
@@ -134,7 +134,7 @@ class _TeacherSignupScreenState extends ConsumerState<TeacherSignupScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Already have an account? ', style: AppTheme.bodyMedium),
+                      Text('Already have an account? ', style: AppTheme.bodyMedium),
                       TextButton(
                         onPressed: () => Navigator.pop(context),
                         child: Text(

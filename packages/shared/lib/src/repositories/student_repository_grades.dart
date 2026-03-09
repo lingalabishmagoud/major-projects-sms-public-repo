@@ -3,41 +3,35 @@ import 'package:shared/src/models/grade_entry.dart';
 
 extension StudentRepositoryGrades on StudentRepository {
   Future<List<GradeEntry>> getGrades(String userId) async {
-    // Real query placeholder:
-    // SELECT subjects.name, grades.grade, grades.score ...
-    
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      final supabase = Supabase.instance.client;
+      // First find the student ID
+      final studentResp = await supabase
+          .from('students')
+          .select('id')
+          .eq('profile_id', userId)
+          .maybeSingle();
 
-    return [
-      GradeEntry(
-        subjectName: 'Data Structures',
-        grade: 'A',
-        score: 92,
-        maxScore: 100,
-        examType: 'Midterm',
-      ),
-      GradeEntry(
-        subjectName: 'Database Systems',
-        grade: 'B+',
-        score: 88,
-        maxScore: 100,
-        examType: 'Midterm',
-      ),
-      GradeEntry(
-        subjectName: 'Mobile Development',
-        grade: 'A-',
-        score: 90,
-        maxScore: 100,
-        examType: 'Assignment 1',
-        feedback: 'Great UI work!',
-      ),
-       GradeEntry(
-        subjectName: 'Algorithms',
-        grade: 'B',
-        score: 82,
-        maxScore: 100,
-        examType: 'Midterm',
-      ),
-    ];
+      if (studentResp == null) return [];
+      
+      final studentId = studentResp['id'];
+
+      // Then fetch their grades linked with subject name
+      final response = await supabase
+          .from('grades')
+          .select('*, subjects!inner(name)')
+          .eq('student_id', studentId)
+          .order('created_at', ascending: false);
+
+      return (response as List).map((e) => GradeEntry(
+        subjectName: e['subjects']['name'],
+        grade: e['grade']?.toString() ?? 'N/A',
+        score: double.tryParse(e['score'].toString()) ?? 0.0,
+        maxScore: double.tryParse(e['max_score'].toString()) ?? 100.0,
+        examType: e['exam_type']?.toString() ?? 'Exam',
+      )).toList();
+    } catch (e) {
+      return [];
+    }
   }
 }

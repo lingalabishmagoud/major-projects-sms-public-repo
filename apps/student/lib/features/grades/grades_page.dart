@@ -9,41 +9,49 @@ class GradesPage extends ConsumerWidget {
     final userId = ref.watch(authServiceProvider).currentUser?.id;
 
     if (userId == null) {
-      return const Center(child: Text('Not logged in'));
+      return const Center(child: Text('Not logged in', style: TextStyle(color: Colors.white)));
     }
 
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      appBar: AppBar(
-        title: const Text('My Grades', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
-      ),
-      body: FutureBuilder<List<GradeEntry>>(
-        future: ref.read(studentRepositoryProvider).getGrades(userId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-
-          final grades = snapshot.data ?? [];
-          if (grades.isEmpty) {
-            return const Center(child: Text('No grades available'));
-          }
-
-          return ListView.separated(
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
             padding: const EdgeInsets.all(20),
-            itemCount: grades.length,
-            separatorBuilder: (c, i) => const SizedBox(height: 16),
-            itemBuilder: (context, index) {
-              return _buildGradeCard(grades[index]);
-            },
-          );
-        },
+            child: Row(
+              children: [
+                Text('My Grades', style: AppTheme.displayLarge),
+              ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<GradeEntry>>(
+              future: ref.read(studentRepositoryProvider).getGrades(userId),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator(color: Colors.white));
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.white)));
+                }
+
+                final grades = snapshot.data ?? [];
+                if (grades.isEmpty) {
+                  return const Center(child: Text('No grades available', style: TextStyle(color: Colors.white)));
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+                  itemCount: grades.length,
+                  separatorBuilder: (c, i) => const SizedBox(height: 16),
+                  itemBuilder: (context, index) {
+                    return _buildGradeCard(grades[index]);
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 100), // Space for nav bar
+        ],
       ),
     );
   }
@@ -51,16 +59,16 @@ class GradesPage extends ConsumerWidget {
   Widget _buildGradeCard(GradeEntry grade) {
     Color gradeColor;
     if (grade.grade.startsWith('A')) {
-      gradeColor = Colors.green;
+      gradeColor = Colors.greenAccent;
     } else if (grade.grade.startsWith('B')) {
-      gradeColor = Colors.blue;
+      gradeColor = Colors.blueAccent;
     } else if (grade.grade.startsWith('C')) {
-      gradeColor = Colors.orange;
+      gradeColor = Colors.orangeAccent;
     } else {
-      gradeColor = Colors.red;
+      gradeColor = Colors.redAccent;
     }
 
-    return StyledCard(
+    return GlassContainer(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -78,13 +86,13 @@ class GradesPage extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: Colors.white10,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         grade.examType,
-                        style: TextStyle(
-                          color: Colors.grey.shade700,
+                        style: const TextStyle(
+                          color: Colors.white70,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -97,22 +105,22 @@ class GradesPage extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.05),
+                      color: Colors.blue.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.withOpacity(0.1)),
+                      border: Border.all(color: Colors.blue.withOpacity(0.2)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.format_quote, size: 16, color: Colors.blue.shade300),
+                        Icon(Icons.format_quote, size: 16, color: Colors.blue.shade200),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             grade.feedback,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontStyle: FontStyle.italic,
                               fontSize: 14,
-                              color: Colors.grey.shade700,
+                              color: Colors.white70,
                             ),
                           ),
                         ),
@@ -129,12 +137,12 @@ class GradesPage extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 16),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [gradeColor.withOpacity(0.1), gradeColor.withOpacity(0.2)],
+                colors: [gradeColor.withOpacity(0.2), gradeColor.withOpacity(0.1)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: gradeColor.withOpacity(0.3)),
+              border: Border.all(color: gradeColor.withOpacity(0.5)),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

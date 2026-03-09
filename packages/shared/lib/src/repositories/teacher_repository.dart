@@ -10,57 +10,91 @@ class TeacherRepository {
 
   // Get subjects assigned to this teacher
   Future<List<AssignedSubject>> getAssignedSubjects(String teacherId) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    
-    return [
-      AssignedSubject(
-        id: 'sub1',
-        name: 'Data Structures',
-        code: 'CS201',
-        studentCount: 45,
-        roomNumber: 'Lab A',
-        timeSlot: 'Mon 09:00 AM',
-      ),
-      AssignedSubject(
-        id: 'sub2',
-        name: 'Algorithms',
-        code: 'CS202',
-        studentCount: 42,
-        roomNumber: 'Room 304',
-        timeSlot: 'Tue 11:00 AM',
-      ),
-      AssignedSubject(
-        id: 'sub3',
-        name: 'Operating Systems',
-        code: 'CS301',
-        studentCount: 38,
-        roomNumber: 'Lab B',
-        timeSlot: 'Wed 02:00 PM',
-      ),
-    ];
+    try {
+      final teacherResp = await _supabase.from('teachers').select('id').eq('profile_id', teacherId).maybeSingle();
+      if (teacherResp == null) return [];
+      
+      final String tId = teacherResp['id'];
+
+      // Join class_subjects with subjects and classes
+      final response = await _supabase
+          .from('class_subjects')
+          .select('id, subjects!inner(*), classes!inner(id, name)')
+          .eq('teacher_id', tId);
+      
+      final List<AssignedSubject> subjects = [];
+      for (final row in (response as List)) {
+        final subject = row['subjects'];
+        final aClass = row['classes'];
+        if (subject == null || aClass == null) continue;
+        
+        // Count enrollments via profile class_id directly
+        final studentsInClass = await _supabase
+            .from('profiles')
+            .select('id')
+            .eq('class_id', aClass['id'])
+            .eq('role', 'student');
+        
+        final count = (studentsInClass as List).length;
+        
+        // Get schedule if any
+        final scheduleResp = await _supabase
+            .from('class_schedules')
+            .select()
+            .eq('subject_id', subject['id'])
+            .eq('class_id', aClass['id'])
+            .limit(1)
+            .maybeSingle();
+
+        subjects.add(AssignedSubject(
+          id: row['id'], // map to class_subjects.id
+          subjectId: subject['id'],
+          name: '${subject['name']} - ${aClass['name']}',
+          code: subject['code'] ?? 'N/A',
+          studentCount: count,
+          roomNumber: scheduleResp != null ? scheduleResp['room_number'] ?? 'TBD' : 'TBD',
+          timeSlot: scheduleResp != null 
+              ? '${scheduleResp['day_of_week']} ${scheduleResp['start_time'].toString().substring(0, 5)}' 
+              : 'TBD',
+          classId: aClass['id'],
+          className: aClass['name'],
+        ));
+      }
+      return subjects;
+    } catch (e) {
+      return [];
+    }
   }
 
-  // Get students enrolled in a specific subject
-  Future<List<EnrolledStudent>> getEnrolledStudents(String subjectId) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+  // Get students enrolled in a specific class
+  Future<List<EnrolledStudent>> getEnrolledStudents(String classSubjectId) async {
+    try {
+      final classSubj = await _supabase.from('class_subjects').select('class_id').eq('id', classSubjectId).maybeSingle();
+      if (classSubj == null) return [];
+      
+      final classId = classSubj['class_id'];
 
-    return [
-      EnrolledStudent(
-        id: 'e14edc91-6d4a-42e8-9630-1b0a87c87fbb', 
-        name: 'Student User',
-        enrollmentNumber: 'STU-2026-001',
-      ),
-      EnrolledStudent(
-        id: 'temp2',
-        name: 'Alice Johnson',
-        enrollmentNumber: 'STU-2026-002',
-      ),
-      EnrolledStudent(
-        id: 'temp3',
-        name: 'Bob Smith',
-        enrollmentNumber: 'STU-2026-003',
-      ),
-    ];
+      // Fetch students from profiles + students table who belong to that class_id
+      final response = await _supabase
+          .from('profiles')
+          .select('id, full_name, students!inner(id, enrollment_number)')
+          .eq('class_id', classId)
+          .eq('role', 'student');
+      
+      return (response as List).map((row) {
+        // Handle inner join which could be a list or an object based on Supabase reflection.
+        final studObj = row['students'];
+        final student = studObj is List ? (studObj.isNotEmpty ? studObj[0] : null) : studObj;
+        return EnrolledStudent(
+          id: student != null ? student['id'] : row['id'], 
+          name: row['full_name'] ?? 'Unknown',
+          enrollmentNumber: student != null ? student['enrollment_number'] : 'N/A',
+        );
+      }).toList();
+    } catch (e) {
+      print('getEnrolledStudents err $e');
+      return [];
+    }
   }
 
   // Mark Attendance

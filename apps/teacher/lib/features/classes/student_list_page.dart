@@ -24,10 +24,10 @@ class StudentListPage extends ConsumerWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => MarkAttendancePage(
-                    subjectId: subject.id,
-                    subjectName: subject.name,
-                  ),
+                    builder: (context) => MarkAttendancePage(
+                      subjectId: subject.subjectId ?? subject.id,
+                      subjectName: subject.name,
+                    ),
                 ),
               );
             },
@@ -98,7 +98,7 @@ class StudentListPage extends ConsumerWidget {
               builder: (context) => _GradeEntryModal(
                 studentName: student.name,
                 studentId: student.id,
-                subjectId: subject.id,
+                subjectId: subject.subjectId ?? subject.id,
               ),
             );
           },

@@ -23,8 +23,15 @@ class TeacherApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Teacher App',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green, brightness: Brightness.dark),
         useMaterial3: true,
+        scaffoldBackgroundColor: AppTheme.backgroundDark,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+        ),
       ),
       home: const AuthGate(),
     );

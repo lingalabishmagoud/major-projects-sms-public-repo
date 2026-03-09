@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'features/auth/login_screen.dart';
-import 'features/dashboard/dashboard_page.dart';
+import 'features/mydesk/local_todo_service.dart';
+
 import 'features/shell/student_shell.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,6 +14,7 @@ Future<void> main() async {
     url: SupabaseConstants.url,
     anonKey: SupabaseConstants.anonKey,
   );
+  await LocalDataService.init(navigatorKey: navigatorKey);
 
   runApp(const ProviderScope(child: StudentApp()));
 }
@@ -21,6 +25,7 @@ class StudentApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Student App',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),

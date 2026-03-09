@@ -1,193 +1,406 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
-import '../announcements/announcements_page.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-class StudentDashboard extends ConsumerStatefulWidget {
+// Imports for Navigation
+import '../announcements/announcements_analog_page.dart';
+import '../library/library_page.dart';
+import '../timetable/timetable_weekly_page.dart'; // New Weekly Timetable
+import '../subjects/subjects_page.dart';
+import '../quiz/quiz_page.dart';
+import '../learning/study_material_page.dart';
+import '../grades/grades_analog_page.dart'; 
+// Actually we need Grade/Attendance page. The user said "Attendence tab so student see his attendence percentage".
+// We can link to AttendanceAnalogPage.
+import '../attendance/attendance_analog_page.dart'; 
+import '../id_card/digital_id_analog_page.dart'; // Removed from dashboard layout but keeping import just in case
+import '../exams/exams_analog_page.dart'; // Use logic for Results or separate
+import '../results/results_page.dart';
+import '../calendar/academic_calendar_page.dart';
+import '../placements/placement_page.dart';
+import '../clubs/clubs_page.dart';
+import '../campus_voice/campus_voice_page.dart';
+
+import '../shared/mascot_loader.dart';
+
+class StudentDashboard extends StatefulWidget {
   const StudentDashboard({super.key});
 
   @override
-  ConsumerState<StudentDashboard> createState() => _StudentDashboardState();
+  State<StudentDashboard> createState() => _StudentDashboardState();
 }
 
-class _StudentDashboardState extends ConsumerState<StudentDashboard> {
-  late Future<StudentStats> _statsFuture;
+class _StudentDashboardState extends State<StudentDashboard> {
+  final String _studentName = "Rohit";
 
-  @override
-  void initState() {
-    super.initState();
-    final user = ref.read(authServiceProvider).currentUser;
-    if (user != null) {
-      _statsFuture = ref.read(studentRepositoryProvider).getStudentStats(user.id);
-    }
+  void _navigateTo(Widget page) {
+    navigateWithMascot(context, page);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: FutureBuilder<StudentStats>(
-        future: _statsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final stats = snapshot.data ?? StudentStats();
+    return SafeArea(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 24),
+            _buildSearchBar(),
+            const SizedBox(height: 16),
+            _buildScanAttendanceButton(),
+            const SizedBox(height: 24),
+            
+            // 1. Attendance Progress (Replaces old 'Progress')
+            _buildAttendanceCard(),
+            const SizedBox(height: 24),
+            
+            // 2. Announcements
+            _buildAnnouncementsFeed(),
+            const SizedBox(height: 24),
 
-          return CustomScrollView(
-            slivers: [
-              _buildSliverAppBar(),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Stats Row
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildGradientStatCard(
-                              'Attendance', 
-                              '${(stats.attendancePercentage * 100).toInt()}%',
-                              Icons.check_circle_outline,
-                              [Colors.blue, Colors.blueAccent],
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _buildGradientStatCard(
-                              'CGPA', 
-                              '${stats.cgpa}',
-                              Icons.school,
-                              [Colors.orange, Colors.deepOrange],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
+            // 3. Grid Tabs (Timetable, Calendar, Placement, Clubs, Campus Voice)
+            _buildActionGrid(),
+            const SizedBox(height: 24),
 
-                      Text('Upcoming Class', style: AppTheme.titleLarge),
-                      const SizedBox(height: 12),
-                      StyledCard(
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.purple.shade50,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(Icons.access_time_filled, color: Colors.purple),
-                            ),
-                            const SizedBox(width: 16),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(stats.nextClassName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                Text(stats.nextClassTime, style: AppTheme.bodyMedium),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      Text('Notice Board', style: AppTheme.titleLarge),
-                      const SizedBox(height: 12),
-                      StyledCard(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const AnnouncementsPage()),
-                          );
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.campaign, color: Colors.red),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    stats.recentAnnouncementTitle,
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Tap to view full details regarding this announcement.',
-                              style: AppTheme.bodyMedium.copyWith(fontSize: 14),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+            // 4. Results (Big)
+            _buildResultsCard(),
+            const SizedBox(height: 100), 
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSliverAppBar() {
-    return SliverAppBar(
-      expandedHeight: 120,
-      floating: true,
-      backgroundColor: Colors.white,
-      elevation: 0,
-      flexibleSpace: FlexibleSpaceBar(
-        titlePadding: const EdgeInsets.only(left: 20, bottom: 20),
-        title: Text(
-          'Dashboard',
-          style: AppTheme.displayLarge.copyWith(fontSize: 24),
+  // --- Widgets ---
+
+  Widget _buildHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'WEDNESDAY, JAN 28, 2026',
+              style: AppTheme.labelSmall.copyWith(
+                color: AppTheme.neonCyan.withOpacity(0.7),
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            RichText(
+              text: TextSpan(
+                style: AppTheme.displayLarge.copyWith(height: 1.1),
+                children: [
+                  const TextSpan(text: 'HI, '),
+                  TextSpan(
+                    text: 'ROHIT!\n', 
+                    style: TextStyle(color: AppTheme.neonCyan),
+                  ),
+                  const TextSpan(text: 'READY CONQUER?'),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
-      actions: [
-        IconButton(
-          onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (c) => const ProfilePage(
-              appName: 'Student Portal',
-              primaryColor: AppTheme.studentPrimary,
-              gradient: AppTheme.studentGradient,
-            )));
-          },
-          icon: const Icon(Icons.person_outline, color: Colors.black87),
+        SpringButton(
+          onTap: () {}, // Profile tap could go to profile tab
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.neonPink, width: 2),
+            ),
+            child: const CircleAvatar(
+              radius: 24,
+              backgroundImage: NetworkImage('https://i.pravatar.cc/150?img=11'),
+            ),
+          ),
         ),
-        const SizedBox(width: 16),
       ],
     );
   }
 
-  Widget _buildGradientStatCard(String label, String value, IconData icon, List<Color> colors) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: colors.first.withOpacity(0.3),
-            offset: const Offset(0, 8),
-            blurRadius: 16,
+  Widget _buildSearchBar() {
+    return GlassContainer(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      borderRadius: BorderRadius.circular(30),
+      opacity: 0.05,
+      child: Row(
+        children: [
+          Icon(Icons.search, color: Colors.white.withOpacity(0.5)),
+          const SizedBox(width: 12),
+          Text(
+            'Search for subjects, teachers...',
+            style: AppTheme.bodyMedium.copyWith(color: Colors.white38),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.white, size: 28),
-          const SizedBox(height: 16),
-          Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14)),
-        ],
+    );
+  }
+
+  Widget _buildScanAttendanceButton() {
+    return SpringButton(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.neonCyan.withOpacity(0.3)),
+          color: AppTheme.neonCyan.withOpacity(0.1),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.qr_code_scanner, color: AppTheme.neonCyan),
+            const SizedBox(width: 12),
+            Text('Quick Scan Attendance', style: TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold, letterSpacing: 1)),
+          ],
+        ),
+      ),
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scanner Launching...')));
+      },
+    );
+  }
+
+  Widget _buildAttendanceCard() {
+    return SpringButton(
+      onTap: () => _navigateTo(const AttendanceAnalogPage()),
+      child: GlassContainer(
+        height: 180,
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        borderRadius: BorderRadius.circular(30),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('ATTENDANCE', style: AppTheme.labelSmall.copyWith(color: Colors.white60)),
+                  const SizedBox(height: 8),
+                  Text('85%', style: AppTheme.displayLarge.copyWith(fontSize: 48, color: AppTheme.neonGreen)),
+                  const SizedBox(height: 8),
+                  Text('You can skip 2 more classes.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 120,
+              width: 120,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                   CircularProgressIndicator(
+                     value: 0.85,
+                     strokeWidth: 12,
+                     backgroundColor: Colors.white10,
+                     color: AppTheme.neonGreen,
+                     strokeCap: StrokeCap.round,
+                   ),
+                   Icon(Icons.check_circle, color: AppTheme.neonGreen, size: 40),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnnouncementsFeed() {
+    return Column(
+      children: [
+        Row(
+           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+           children: [
+             Text('ANNOUNCEMENTS', style: AppTheme.titleLarge.copyWith(fontSize: 14)),
+             const Icon(Icons.arrow_forward, color: Colors.white54, size: 16),
+           ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 140,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            children: [
+              _buildAnnouncementCard('Fest Alert', 'Cultural Fest reg open!', Colors.pinkAccent),
+              const SizedBox(width: 16),
+              _buildAnnouncementCard('Exams', 'Datesheet updated.', Colors.orangeAccent),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnnouncementCard(String title, String subtitle, Color color) {
+    return SpringButton(
+      onTap: () => _navigateTo(const AnnouncementsAnalogPage()),
+      child: GlassContainer(
+        width: 260,
+        padding: const EdgeInsets.all(16),
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8, height: 8,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 8),
+                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(subtitle, style: const TextStyle(color: Colors.white70), maxLines: 2),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionGrid() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _buildGridItem('Timetable', Icons.schedule, Colors.blueAccent, () => _navigateTo(const TimetableWeeklyPage()))),
+            const SizedBox(width: 16),
+            Expanded(child: _buildGridItem('Calendar', Icons.calendar_month, Colors.deepPurpleAccent, () => _navigateTo(const AcademicCalendarPage()))),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildGridItem('Subjects', Icons.library_books, Colors.orange, () => _navigateTo(const SubjectsPage()))),
+            const SizedBox(width: 16),
+            Expanded(child: _buildGridItem('Study Material', Icons.description_outlined, Colors.cyan, () => _navigateTo(const StudyMaterialPage()))),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildGridItem('Quiz', Icons.quiz_outlined, Colors.pink, () => _navigateTo(const QuizPage()))),
+            const SizedBox(width: 16),
+            Expanded(child: _buildGridItem('Placement', Icons.work_outline, Colors.green, () => _navigateTo(const PlacementCellPage()))),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+             Expanded(child: _buildGridItem('Library', Icons.local_library, Colors.amber, () => _navigateTo(const LibraryPage()))),
+             const SizedBox(width: 16),
+             Expanded(child: _buildGridItem('Clubs', Icons.groups, Colors.pinkAccent, () => _navigateTo(const ClubsPage()))),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SpringButton(
+          onTap: () => _navigateTo(const CampusVoicePage()),
+          child: GlassContainer(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            borderRadius: BorderRadius.circular(24),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.orange.withOpacity(0.2), borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.campaign, color: Colors.orange),
+                ),
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Campus Voice', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text('Raise your concerns & suggestions', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white54),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGridItem(String title, IconData icon, Color color, VoidCallback onTap) {
+    return SpringButton(
+      onTap: onTap,
+      child: GlassContainer(
+        height: 120,
+        padding: const EdgeInsets.all(16),
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResultsCard() {
+    return SpringButton(
+      onTap: () => _navigateTo(const ResultsPage()),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Colors.deepPurple, Colors.indigo]),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: const [BoxShadow(color: Colors.deepPurple, blurRadius: 15, offset: Offset(0, 5))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('RESULTS DECLARED', style: AppTheme.labelSmall.copyWith(color: Colors.white70)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: AppTheme.neonGreen, borderRadius: BorderRadius.circular(12)),
+                  child: const Text('NEW', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('Semester 3 Results Out!', style: AppTheme.displayLarge.copyWith(fontSize: 24)),
+            const SizedBox(height: 8),
+            const Text('Check your SGPA and detailed marksheet now.', style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                const Text('View Report', style: TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward, size: 16, color: AppTheme.neonCyan),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -9,16 +9,12 @@ class StudentSignupScreen extends ConsumerStatefulWidget {
 }
 
 class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _enrollmentController = TextEditingController();
   bool _isLoading = false;
 
-  Future<void> _handleSignup() async {
-    if (!_formKey.currentState!.validate()) return;
-
+  Future<void> _signup() async {
     setState(() => _isLoading = true);
     final authService = ref.read(authServiceProvider);
 
@@ -26,22 +22,19 @@ class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
       await authService.signUp(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
-        role: 'student',
         fullName: _nameController.text.trim(),
-        additionalMetadata: {
-          'enrollment_no': _enrollmentController.text.trim(),
-        },
+        role: 'student',
       );
-      if (mounted) {
+       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account created! Please log in.')),
+          const SnackBar(content: Text('Account created! Please check your email to verify.'), backgroundColor: AppTheme.neonGreen),
         );
-        Navigator.pop(context);
+        Navigator.pop(context); // Go back to login
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Signup failed: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -52,101 +45,107 @@ class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                   // Header
-                  Icon(Icons.school, size: 64, color: AppTheme.studentPrimary),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Create Student Account',
-                    style: AppTheme.displayLarge.copyWith(color: AppTheme.studentPrimary),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Join your digital campus today',
-                    style: AppTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 48),
+      body: Stack(
+        children: [
+          const GradientBackground(child: SizedBox.expand()),
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: GlassContainer(
+                opacity: 0.1,
+                padding: const EdgeInsets.all(32),
+                borderRadius: BorderRadius.circular(30),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.person_add_alt_1, size: 40, color: AppTheme.neonPurple),
+                        const SizedBox(width: 12),
+                        Text('Join Us', style: AppTheme.displayLarge.copyWith(fontSize: 28)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Create your student portal account.',
+                      style: AppTheme.bodyMedium.copyWith(color: Colors.white60),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 48),
 
-                  // Fields
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: AppTheme.inputDecoration(
-                      AppTheme.studentPrimary,
-                      prefixIcon: Icons.person_outline,
-                      hintText: 'Full Name',
+                    TextFormField(
+                      controller: _nameController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: _glassInputDecoration('Full Name', Icons.badge_outlined),
                     ),
-                    validator: (v) => v?.isNotEmpty == true ? null : 'Name is required',
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _enrollmentController,
-                    decoration: AppTheme.inputDecoration(
-                      AppTheme.studentPrimary,
-                      prefixIcon: Icons.badge_outlined,
-                      hintText: 'Enrollment Number (e.g., STU-2026-X)',
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _emailController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: _glassInputDecoration('Email Address', Icons.email_outlined),
                     ),
-                    validator: (v) => v?.isNotEmpty == true ? null : 'Required',
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: AppTheme.inputDecoration(
-                      AppTheme.studentPrimary,
-                      prefixIcon: Icons.email_outlined,
-                      hintText: 'Email Address',
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: _glassInputDecoration('Password', Icons.lock_outline),
                     ),
-                    validator: (v) => v?.contains('@') == true ? null : 'Valid email required',
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: AppTheme.inputDecoration(
-                      AppTheme.studentPrimary,
-                      prefixIcon: Icons.lock_outline,
-                      hintText: 'Password',
-                    ),
-                    validator: (v) => (v?.length ?? 0) >= 6 ? null : 'Min 6 chars',
-                  ),
-                  const SizedBox(height: 32),
+                    const SizedBox(height: 32),
 
-                  // Action
-                  GradientButton(
-                    onPressed: _handleSignup,
-                    text: 'Sign Up',
-                    gradient: AppTheme.studentGradient,
-                    isLoading: _isLoading,
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('Already have an account? ', style: AppTheme.bodyMedium),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Log In', style: TextStyle(fontWeight: FontWeight.bold)),
+                    SpringButton(
+                      onTap: _signup,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [AppTheme.neonPurple, Colors.deepPurpleAccent]),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(color: AppTheme.neonPurple.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 4)),
+                          ],
+                        ),
+                        child: _isLoading 
+                          ? const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)))
+                          : const Text('CREATE ACCOUNT', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+
+                    const SizedBox(height: 24),
+                    const Divider(color: Colors.white24),
+                    const SizedBox(height: 16),
+                     Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('Already have an ID?', style: AppTheme.bodyMedium.copyWith(color: Colors.white54)),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Login', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.neonCyan)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
+    );
+  }
+
+  InputDecoration _glassInputDecoration(String hint, IconData icon) {
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.05),
+      prefixIcon: Icon(icon, color: Colors.white54),
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.white30),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.white10)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.neonPurple)),
     );
   }
 }

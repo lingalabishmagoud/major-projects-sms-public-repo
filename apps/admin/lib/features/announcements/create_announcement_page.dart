@@ -75,6 +75,7 @@ class _CreateAnnouncementPageState extends ConsumerState<CreateAnnouncementPage>
                 items: const [
                   DropdownMenuItem(value: 'all', child: Text('All Users')),
                   DropdownMenuItem(value: 'student', child: Text('Students Only')),
+                  DropdownMenuItem(value: 'class', child: Text('Specific Class Only')),
                   DropdownMenuItem(value: 'teacher', child: Text('Teachers Only')),
                 ],
                 onChanged: (v) => setState(() => _targetRole = v!),

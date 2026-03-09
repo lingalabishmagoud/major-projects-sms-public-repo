@@ -30,3 +30,6 @@ export 'src/theme/app_theme.dart';
 export 'src/widgets/gradient_button.dart';
 export 'src/widgets/styled_card.dart';
 export 'src/widgets/profile_page.dart';
+export 'src/widgets/glass_container.dart';
+export 'src/widgets/gradient_background.dart';
+export 'src/widgets/spring_button.dart';
