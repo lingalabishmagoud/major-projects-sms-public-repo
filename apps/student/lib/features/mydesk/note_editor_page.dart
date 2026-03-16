@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'dart:io';
 import 'dart:convert';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
 
 enum NoteMode { draw, type }
 enum NotePaperType { blank, ruled, grid }
@@ -240,9 +240,9 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   Future<void> _saveNote() async {
      // 1. Request Permission
      if (Platform.isAndroid) {
-       var status = await Permission.storage.status;
+       var status = await ph.Permission.storage.status;
        if (!status.isGranted) {
-         status = await Permission.storage.request();
+         status = await ph.Permission.storage.request();
        }
        // Note: manageExternalStorage is deprecated/removed in some environments. 
        // If running Android 11+, you might need Permission.manageExternalStorage.request() 

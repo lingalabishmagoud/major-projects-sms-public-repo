@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'signup_screen.dart';
+import '../shell/teacher_shell.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -23,10 +24,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-    } on AuthException catch (_) {
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const TeacherShell()),
+        );
+      }
+    } on AppwriteException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invalid credentials'), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.message ?? 'Invalid credentials'), backgroundColor: Colors.red),
         );
       }
     } catch (e) {

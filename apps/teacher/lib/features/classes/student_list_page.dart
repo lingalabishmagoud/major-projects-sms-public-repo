@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'mark_attendance_page.dart';
+import 'attendance_history_page.dart';
 
 class StudentListPage extends ConsumerWidget {
   final AssignedSubject subject;
@@ -17,6 +18,21 @@ class StudentListPage extends ConsumerWidget {
         foregroundColor: Colors.black,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history, color: AppTheme.teacherPrimary),
+            tooltip: 'View Attendance History',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => AttendanceHistoryPage(
+                      subjectId: subject.subjectId ?? subject.id,
+                      subjectName: subject.name,
+                    ),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.check_circle_outline, color: AppTheme.teacherPrimary),
             tooltip: 'Mark Attendance',
@@ -47,14 +63,38 @@ class StudentListPage extends ConsumerWidget {
 
           final students = snapshot.data ?? [];
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: students.length,
-            separatorBuilder: (c, i) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final student = students[index];
-              return _buildStudentTile(context, student);
-            },
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: GradientButton(
+                  text: 'View Attendance History',
+                  gradient: AppTheme.teacherGradient,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => AttendanceHistoryPage(
+                            subjectId: subject.subjectId ?? subject.id,
+                            subjectName: subject.name,
+                          ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: students.length,
+                  separatorBuilder: (c, i) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final student = students[index];
+                    return _buildStudentTile(context, student);
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),

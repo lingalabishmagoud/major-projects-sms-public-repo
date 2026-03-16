@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 
 class CampusVoicePage extends ConsumerStatefulWidget {
   const CampusVoicePage({super.key});
@@ -14,22 +15,56 @@ class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
   final _postController = TextEditingController();
   final _titleController = TextEditingController();
   bool _isPosting = false;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
 
   @override
   void initState() {
     super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
     _loadPosts();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.campusVoicesCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) {
+        _loadPosts();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.close();
+    super.dispose();
   }
 
   Future<void> _loadPosts() async {
-    setState(() => _isLoading = true);
+    if (_posts.isEmpty) setState(() => _isLoading = true);
     try {
-      final response = await Supabase.instance.client
-          .from('campus_voices')
-          .select('*, profiles!inner(full_name, avatar_url)')
-          .order('created_at', ascending: false);
+      final databases = Databases(_client);
+
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.campusVoicesCollection,
+        queries: [Query.orderDesc(r'$createdAt'), Query.limit(50)],
+      );
+
       setState(() {
-        _posts = List<Map<String, dynamic>>.from(response);
+        _posts = response.documents.map((doc) {
+          final data = Map<String, dynamic>.from(doc.data);
+          data['id'] = doc.$id;
+          data['created_at'] = doc.$createdAt;
+          return data;
+        }).toList();
         _isLoading = false;
       });
     } catch (e) {
@@ -39,18 +74,26 @@ class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
 
   Future<void> _submitPost() async {
     if (_titleController.text.trim().isEmpty || _postController.text.trim().isEmpty) return;
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return;
 
     setState(() => _isPosting = true);
     try {
-      await Supabase.instance.client.from('campus_voices').insert({
-        'user_id': userId,
-        'title': _titleController.text.trim(),
-        'content': _postController.text.trim(),
-        'status': 'pending',
-        'likes': 0,
-      });
+      final account = Account(_client);
+      final databases = Databases(_client);
+
+      final user = await account.get();
+
+      await databases.createDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.campusVoicesCollection,
+        documentId: ID.unique(),
+        data: {
+          'user_id': user.$id,
+          'title': _titleController.text.trim(),
+          'content': _postController.text.trim(),
+          'status': 'pending',
+          'likes': 0,
+        },
+      );
       _titleController.clear();
       _postController.clear();
       if (mounted) Navigator.pop(context);
@@ -66,7 +109,14 @@ class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
 
   Future<void> _likePost(String postId, int currentLikes) async {
     try {
-      await Supabase.instance.client.from('campus_voices').update({'likes': currentLikes + 1}).eq('id', postId);
+      final databases = Databases(_client);
+
+      await databases.updateDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.campusVoicesCollection,
+        documentId: postId,
+        data: {'likes': currentLikes + 1},
+      );
       await _loadPosts();
     } catch (_) {}
   }

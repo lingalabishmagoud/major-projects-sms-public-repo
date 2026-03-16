@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 
 // Navigation Imports
 import '../shared/mascot_loader.dart';
 import '../attendance/mark_attendance_analog_page.dart';
+import '../attendance/teacher_attendance_page.dart';
 import '../announcements/class_announcements_page.dart';
 import '../timetable/teacher_timetable_page.dart';
 import '../subjects/manage_subjects_page.dart';
 import '../learning/upload_study_material_page.dart';
-import '../quiz/manage_quiz_page.dart';
+import '../quiz/quiz_page.dart';
 import '../grades/upload_grades_page.dart';
 import '../calendar/academic_calendar_page.dart';
 import '../assignments/manage_assignments_page.dart';
 import '../campus_voice/campus_voice_staff_page.dart';
 import '../analytics/class_analytics_page.dart';
 import '../leaves/staff_leave_page.dart';
+import 'package:shared/src/repositories/teacher_repository_timetable.dart';
+import 'package:shared/src/models/timetable_entry.dart';
+import '../library/teacher_library_page.dart';
+import '../classes/student_list_page.dart';
 
 class TeacherDashboard extends ConsumerStatefulWidget {
   const TeacherDashboard({super.key});
@@ -25,14 +31,112 @@ class TeacherDashboard extends ConsumerStatefulWidget {
 }
 
 class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
+  List<Map<String, dynamic>> _announcements = [];
+  bool _isLoadingAnnouncements = true;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
+  
+  TimetableEntry? _nextClass;
+
+  @override
+  void initState() {
+    super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+    _loadAnnouncements();
+    _loadNextClass();
+    _setupRealtimeSubscription();
+  }
+
+  Future<void> _loadNextClass() async {
+    try {
+      final account = Account(_client);
+      final user = await account.get();
+      final repo = ref.read(teacherRepositoryProvider);
+      final entries = await repo.getTimetable(user.$id);
+        
+        final days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        final todayStr = days[DateTime.now().weekday - 1];
+        
+        // Find next class today
+        final todayClasses = entries.where((e) => e.dayOfWeek == todayStr).toList();
+        
+        int parseTime(String t) {
+          final parts = t.split(':');
+          if (parts.length != 2) return 0;
+          return (int.tryParse(parts[0]) ?? 0) * 60 + (int.tryParse(parts[1]) ?? 0);
+        }
+
+        todayClasses.sort((a, b) => parseTime(a.startTime).compareTo(parseTime(b.startTime)));
+
+        final now = DateTime.now();
+        final nowMinutes = now.hour * 60 + now.minute;
+        
+        TimetableEntry? upcoming;
+        for (var c in todayClasses) {
+          final endMin = parseTime(c.endTime);
+          if (nowMinutes <= endMin) {
+            upcoming = c;
+            break;
+          }
+        }
+        if (mounted) setState(() => _nextClass = upcoming);
+    } catch (_) {}
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.announcementsCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) _loadAnnouncements();
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.close();
+    super.dispose();
+  }
+
+  Future<void> _loadAnnouncements() async {
+    try {
+      final databases = Databases(_client);
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.announcementsCollection,
+        queries: [
+          Query.orderDesc(r'$createdAt'),
+          Query.limit(5),
+        ],
+      );
+      if (mounted) {
+        setState(() {
+          _announcements = response.documents.map((d) => d.data).toList();
+          _isLoadingAnnouncements = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingAnnouncements = false);
+    }
+  }
+
   void _navigateTo(Widget page) {
     navigateWithMascot(context, page);
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authServiceProvider).currentUser;
-    final fullName = user?.userMetadata?['full_name'] ?? 'Faculty Info';
+    final userAsync = ref.watch(currentUserProvider);
+    final user = userAsync.value;
+    final fullName = user?.name ?? 'Teacher';
+    final now = DateTime.now();
+    final dayNames = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
+    final monthNames = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    final dateLabel = '${dayNames[now.weekday - 1]}, ${monthNames[now.month - 1]} ${now.day}, ${now.year}';
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -41,7 +145,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(fullName),
+            _buildHeader(fullName, dateLabel),
             const SizedBox(height: 24),
             _buildSearchBar(),
             const SizedBox(height: 16),
@@ -60,8 +164,12 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
             _buildActionGrid(),
             const SizedBox(height: 24),
 
-            // 4. Leave Management / Quick request
+            // 4. Leave Management & Campus Voice
+            _buildCampusVoiceCard(),
+            const SizedBox(height: 24),
             _buildLeaveCard(),
+            const SizedBox(height: 24),
+            _buildLibraryCard(),
             const SizedBox(height: 100), 
           ],
         ),
@@ -71,7 +179,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
 
   // --- Widgets ---
 
-  Widget _buildHeader(String name) {
+  Widget _buildHeader(String name, String dateLabel) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -79,7 +187,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'WEDNESDAY, JAN 28, 2026',
+              dateLabel,
               style: AppTheme.labelSmall.copyWith(
                 color: AppTheme.teacherSecondary.withOpacity(0.9),
                 letterSpacing: 1.2,
@@ -115,9 +223,13 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
               shape: BoxShape.circle,
               border: Border.all(color: AppTheme.teacherPrimary, width: 2),
             ),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 24,
-              backgroundImage: NetworkImage('https://i.pravatar.cc/150?img=50'),
+              backgroundColor: AppTheme.teacherPrimary,
+              child: Text(
+                name.isNotEmpty ? name[0].toUpperCase() : 'T',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ),
           ),
         ),
@@ -163,7 +275,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         ),
       ),
       onTap: () {
-        _navigateTo(const MarkAttendanceAnalogPage());
+        _navigateTo(const TeacherAttendancePage());
       },
     );
   }
@@ -185,31 +297,36 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                 children: [
                   Text('NEXT CLASS', style: AppTheme.labelSmall.copyWith(color: Colors.white60)),
                   const SizedBox(height: 8),
-                  Text('CS101', style: AppTheme.displayLarge.copyWith(fontSize: 40, color: AppTheme.teacherSecondary)),
-                  const SizedBox(height: 8),
-                  const Text('Subject: Data Structures\nRoom: Lab 3', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
+                  Text(_nextClass != null ? _nextClass!.startTime : 'No Classes', style: AppTheme.displayLarge.copyWith(fontSize: 32, color: AppTheme.teacherSecondary)),
+                  const SizedBox(height: 4),
+                  Text(
+                    _nextClass != null ? 'Subject: ${_nextClass!.subjectName}\nRoom: ${_nextClass!.roomNumber}\n${_nextClass!.teacherName}' : 'Enjoy your free time!',
+                    style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
-            SizedBox(
-              height: 120,
-              width: 120,
+            if (_nextClass != null) SizedBox(
+              height: 100,
+              width: 100,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                    CircularProgressIndicator(
-                     value: 0.25, // Time till class progress
-                     strokeWidth: 12,
+                     value: 1.0, 
+                     strokeWidth: 8,
                      backgroundColor: Colors.white10,
                      color: AppTheme.teacherSecondary,
                      strokeCap: StrokeCap.round,
                    ),
-                   const Column(
+                   Column(
                      mainAxisSize: MainAxisSize.min,
                      children: [
-                       Icon(Icons.timer, color: AppTheme.teacherSecondary, size: 28),
-                       SizedBox(height: 4),
-                       Text('15m', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                       const Icon(Icons.timer, color: AppTheme.teacherSecondary, size: 24),
+                       const SizedBox(height: 4),
+                       Text(_nextClass!.endTime, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
                      ],
                    ),
                 ],
@@ -228,21 +345,33 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
            mainAxisAlignment: MainAxisAlignment.spaceBetween,
            children: [
              Text('CLASS BROADCASTS', style: AppTheme.titleLarge.copyWith(fontSize: 14)),
-             const Icon(Icons.arrow_forward, color: Colors.white54, size: 16),
+             GestureDetector(
+               onTap: () => _navigateTo(const ClassAnnouncementsPage()),
+               child: const Icon(Icons.arrow_forward, color: Colors.white54, size: 16),
+             ),
            ],
         ),
         const SizedBox(height: 12),
         SizedBox(
           height: 140,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            children: [
-              _buildAnnouncementCard('CS101 Assignment', 'Deadline extended by 2 days.', Colors.orangeAccent),
-              const SizedBox(width: 16),
-              _buildAnnouncementCard('Lab 3 Maintenance', 'Computers 12-15 are down today.', Colors.blueAccent),
-            ],
-          ),
+          child: _isLoadingAnnouncements
+            ? const Center(child: CircularProgressIndicator(color: AppTheme.teacherSecondary))
+            : _announcements.isEmpty
+              ? const Center(child: Text('No broadcasts right now.', style: TextStyle(color: Colors.white54)))
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: _announcements.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 16),
+                  itemBuilder: (context, index) {
+                    final a = _announcements[index];
+                    return _buildAnnouncementCard(
+                      a['title'] ?? 'Notice',
+                      a['content'] ?? '',
+                      (a['target_role'] == 'all' || a['target_role'] == 'teacher') ? Colors.orangeAccent : Colors.blueAccent
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -294,7 +423,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
           children: [
             Expanded(child: _buildGridItem('Assignments', Icons.assignment, Colors.blueAccent, () => _navigateTo(const ManageAssignmentsPage()))),
             const SizedBox(width: 16),
-            Expanded(child: _buildGridItem('Quiz & Exams', Icons.quiz, Colors.pink, () => _navigateTo(const ManageQuizPage()))),
+            Expanded(child: _buildGridItem('Quiz & Exams', Icons.quiz, Colors.pink, () => _navigateTo(const QuizPage()))),
           ],
         ),
         const SizedBox(height: 16),
@@ -343,6 +472,49 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
     );
   }
 
+  Widget _buildCampusVoiceCard() {
+    return SpringButton(
+      onTap: () => _navigateTo(const CampusVoiceStaffPage()),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Colors.purpleAccent, Colors.deepPurple]),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [BoxShadow(color: Colors.purple.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 5))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('CAMPUS VOICE', style: AppTheme.labelSmall.copyWith(color: Colors.white70)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: const Text('COMMUNITY', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('Join the Discussion', style: AppTheme.displayLarge.copyWith(fontSize: 24)),
+            const SizedBox(height: 8),
+            const Text('Engage with students and faculty, answer queries, and moderate the feed.', style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Text('Open Feed', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                SizedBox(width: 8),
+                Icon(Icons.arrow_forward, size: 16, color: Colors.white),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildLeaveCard() {
     return SpringButton(
       onTap: () => _navigateTo(const StaffLeavePage()),
@@ -364,18 +536,61 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                  child: const Text('2 PENDING', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                  child: const Text('MANAGE', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
                 ),
               ],
             ),
             const SizedBox(height: 16),
             Text('Manage Leave', style: AppTheme.displayLarge.copyWith(fontSize: 24)),
             const SizedBox(height: 8),
-            const Text('Approve student leaves and manage your own absence requests.', style: TextStyle(color: Colors.white70)),
+            const Text('Approve student absences and request personal leave.', style: TextStyle(color: Colors.white70)),
             const SizedBox(height: 20),
             const Row(
               children: [
                 Text('Open Portal', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                SizedBox(width: 8),
+                Icon(Icons.arrow_forward, size: 16, color: Colors.white),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLibraryCard() {
+    return SpringButton(
+      onTap: () => _navigateTo(const TeacherLibraryPage()),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Colors.orange, Colors.deepOrangeAccent]),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [BoxShadow(color: Colors.orange.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 5))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('LIBRARY', style: AppTheme.labelSmall.copyWith(color: Colors.white70)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: const Text('BOOKS', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('Library Access', style: AppTheme.displayLarge.copyWith(fontSize: 24)),
+            const SizedBox(height: 8),
+            const Text('Search and reserve books from the centralized library.', style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Text('Explore Library', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 SizedBox(width: 8),
                 Icon(Icons.arrow_forward, size: 16, color: Colors.white),
               ],

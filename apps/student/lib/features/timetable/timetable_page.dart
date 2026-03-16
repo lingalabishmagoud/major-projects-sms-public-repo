@@ -6,36 +6,38 @@ class TimetablePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userId = ref.watch(authServiceProvider).currentUser?.id;
-    if (userId == null) return const Center(child: Text('Please log in'));
-
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      appBar: AppBar(
-        title: const Text('Schedule'),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        foregroundColor: Colors.black,
-      ),
-      body: FutureBuilder<List<TimetableEntry>>(
-        future: ref.read(studentRepositoryProvider).getTimetable(userId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final entries = snapshot.data ?? [];
-          if (entries.isEmpty) return const Center(child: Text('No classes today!'));
-
-          return ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: entries.length,
-            separatorBuilder: (c, i) => const SizedBox(height: 20),
-            itemBuilder: (context, index) {
-              return _buildTimelineCard(entries[index], index == entries.length - 1);
+    final userAsync = ref.watch(currentUserProvider);
+    return userAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, __) => const Center(child: Text('Please log in')),
+      data: (user) {
+        if (user == null) return const Center(child: Text('Please log in'));
+        return Scaffold(
+          backgroundColor: AppTheme.backgroundLight,
+          appBar: AppBar(
+            title: const Text('Schedule'),
+            backgroundColor: Colors.white,
+            elevation: 0,
+            foregroundColor: Colors.black,
+          ),
+          body: FutureBuilder<List<TimetableEntry>>(
+            future: ref.read(studentRepositoryProvider).getTimetable(user.$id),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final entries = snapshot.data ?? [];
+              if (entries.isEmpty) return const Center(child: Text('No classes today!'));
+              return ListView.separated(
+                padding: const EdgeInsets.all(20),
+                itemCount: entries.length,
+                separatorBuilder: (c, i) => const SizedBox(height: 20),
+                itemBuilder: (context, index) => _buildTimelineCard(entries[index], index == entries.length - 1),
+              );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

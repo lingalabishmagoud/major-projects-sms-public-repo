@@ -13,12 +13,33 @@ class UsersPage extends ConsumerStatefulWidget {
 class _UsersPageState extends ConsumerState<UsersPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late Future<List<AppUser>> _usersFuture;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
     _loadUsers();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.profilesCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) {
+        setState(() {
+          _loadUsers();
+        });
+      }
+    });
   }
 
   void _loadUsers() {
@@ -27,6 +48,7 @@ class _UsersPageState extends ConsumerState<UsersPage> with SingleTickerProvider
 
   @override
   void dispose() {
+    _subscription?.close();
     _tabController.dispose();
     super.dispose();
   }

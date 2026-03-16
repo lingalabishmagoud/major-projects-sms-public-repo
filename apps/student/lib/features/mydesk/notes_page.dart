@@ -5,7 +5,7 @@ import 'note_detail_view.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
 
 class NotesPage extends StatefulWidget {
   const NotesPage({super.key});
@@ -28,7 +28,7 @@ class _NotesPageState extends State<NotesPage> {
   Future<void> _loadNotes() async {
     // Permission check
     if (Platform.isAndroid) {
-      if (await Permission.storage.request().isDenied) {
+      if (await ph.Permission.storage.request().isDenied) {
         // Fallback or show error
       }
     }

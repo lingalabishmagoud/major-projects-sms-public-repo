@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 
 class CampusVoicePage extends ConsumerStatefulWidget {
   const CampusVoicePage({super.key});
@@ -11,23 +12,57 @@ class CampusVoicePage extends ConsumerStatefulWidget {
 class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
   List<Map<String, dynamic>> _posts = [];
   bool _isLoading = true;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
 
   @override
   void initState() {
     super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
     _loadPosts();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.campusVoicesCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) {
+        _loadPosts();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.close();
+    super.dispose();
   }
 
   Future<void> _loadPosts() async {
-    setState(() => _isLoading = true);
+    // Only show loading if we have no data, makes background refreshes smoother
+    if (_posts.isEmpty) setState(() => _isLoading = true);
     try {
-      final response = await Supabase.instance.client
-          .from('campus_voices')
-          .select('*, profiles!inner(full_name)')
-          .order('created_at', ascending: false);
+      final databases = Databases(_client);
+
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.campusVoicesCollection,
+        queries: [Query.orderDesc(r'$createdAt'), Query.limit(50)],
+      );
       if (mounted) {
         setState(() {
-          _posts = List<Map<String, dynamic>>.from(response);
+          _posts = response.documents.map((doc) {
+            final data = Map<String, dynamic>.from(doc.data);
+            data['id'] = doc.$id;
+            data['created_at'] = doc.$createdAt;
+            return data;
+          }).toList();
           _isLoading = false;
         });
       }
@@ -38,10 +73,14 @@ class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
 
   Future<void> _updateStatus(String postId, String status) async {
     try {
-      await Supabase.instance.client
-          .from('campus_voices')
-          .update({'status': status})
-          .eq('id', postId);
+      final databases = Databases(_client);
+
+      await databases.updateDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.campusVoicesCollection,
+        documentId: postId,
+        data: {'status': status},
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Post ${status == 'approved' ? 'approved' : 'rejected'}!'), backgroundColor: Colors.green),
       );
@@ -55,10 +94,13 @@ class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
 
   Future<void> _deletePost(String postId) async {
     try {
-      await Supabase.instance.client
-          .from('campus_voices')
-          .delete()
-          .eq('id', postId);
+      final databases = Databases(_client);
+
+      await databases.deleteDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.campusVoicesCollection,
+        documentId: postId,
+      );
       await _loadPosts();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -70,32 +112,62 @@ class _CampusVoicePageState extends ConsumerState<CampusVoicePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('Campus Voice Moderation', style: TextStyle(color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadPosts,
+      body: Stack(
+        children: [
+          const GradientBackground(child: SizedBox.expand()),
+          SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(context),
+                Expanded(
+                  child: _isLoading
+                    ? const Center(child: CircularProgressIndicator(color: AppTheme.adminPrimary))
+                    : _posts.isEmpty
+                      ? const Center(child: Text('No campus voice posts yet.', style: TextStyle(color: Colors.white54)))
+                      : RefreshIndicator(
+                          onRefresh: _loadPosts,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                            itemCount: _posts.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) => _buildPostCard(_posts[index]),
+                          ),
+                        ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      body: _isLoading
-        ? const Center(child: CircularProgressIndicator(color: AppTheme.adminPrimary))
-        : _posts.isEmpty
-          ? const Center(child: Text('No campus voice posts yet.', style: TextStyle(color: Colors.white54)))
-          : RefreshIndicator(
-              onRefresh: _loadPosts,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                itemCount: _posts.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) => _buildPostCard(_posts[index]),
-              ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          SpringButton(
+            onTap: () => Navigator.pop(context),
+            child: GlassContainer(
+              padding: const EdgeInsets.all(10),
+              borderRadius: BorderRadius.circular(12),
+              child: const Icon(Icons.arrow_back, color: Colors.white),
             ),
+          ),
+          const SizedBox(width: 16),
+          Text('Campus Voice Admin', style: AppTheme.titleLarge),
+          const Spacer(),
+          GlassContainer(
+            padding: const EdgeInsets.all(10),
+            borderRadius: BorderRadius.circular(12),
+            child: GestureDetector(
+              onTap: _loadPosts,
+              child: const Icon(Icons.refresh, color: Colors.white70),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

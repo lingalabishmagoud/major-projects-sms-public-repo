@@ -18,8 +18,8 @@ class _StudentShellState extends ConsumerState<StudentShell> {
 
   final List<Widget> _pages = const [
     StudentDashboard(),
-    ChatPage(),     
-    MyDeskPage(),  // Replaces Faculty Tab
+    ChatPage(),
+    MyDeskPage(),
     StudentProfilePage(),
   ];
 
@@ -55,7 +55,7 @@ class _StudentShellState extends ConsumerState<StudentShell> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
+            _buildNavItem(0, Icons.dashboard_outlined, Icons.dashboard, 'Dashboard'),
             _buildNavItem(1, Icons.chat_bubble_outline, Icons.chat_bubble, 'Chat'),
             _buildNavItem(2, Icons.dashboard_customize_outlined, Icons.dashboard_customize, 'My Desk'),
             _buildNavItem(3, Icons.person_outline, Icons.person, 'Profile'),

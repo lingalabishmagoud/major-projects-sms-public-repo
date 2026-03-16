@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import '../dashboard/dashboard_page.dart';
 import '../users/users_page.dart';
+import '../chat/admin_chat_page.dart';
 
 class AdminShell extends ConsumerStatefulWidget {
   const AdminShell({super.key});
@@ -16,6 +17,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
   final List<Widget> _pages = [
     const AdminDashboard(),
     const UsersPage(),
+    const AdminChatPage(),
     const ProfilePage(
       appName: 'Admin Console',
       primaryColor: AppTheme.adminPrimary,
@@ -57,7 +59,8 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           children: [
             _buildNavItem(0, Icons.security_outlined, Icons.security, 'Command'),
             _buildNavItem(1, Icons.people_outline, Icons.people, 'Directory'),
-            _buildNavItem(2, Icons.settings_outlined, Icons.settings, 'System'),
+            _buildNavItem(2, Icons.chat_bubble_outline, Icons.chat_bubble, 'Messages'),
+            _buildNavItem(3, Icons.settings_outlined, Icons.settings, 'System'),
           ],
         ),
       ),

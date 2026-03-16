@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import '../dashboard/dashboard_page.dart';
-import '../classes/classes_page.dart';
+import '../mydesk/my_desk_page.dart';
 import '../chat/chat_page.dart';
-import '../id_card/staff_id_analog_page.dart';
+import '../profile/teacher_profile_page.dart';
 
 class TeacherShell extends ConsumerStatefulWidget {
   const TeacherShell({super.key});
@@ -18,19 +18,9 @@ class _TeacherShellState extends ConsumerState<TeacherShell> {
   List<Widget> _buildPages(BuildContext context) {
     return [
       const TeacherDashboard(),
-      const ClassesPage(),
+      const MyDeskPage(),
       const TeacherChatPage(),
-      ProfilePage(
-        appName: 'Faculty Portal',
-        primaryColor: AppTheme.teacherPrimary,
-        gradient: AppTheme.teacherGradient,
-        onDigitalIdTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const StaffIdAnalogPage()),
-          );
-        },
-      ),
+      const TeacherProfilePage(),
     ];
   }
 
@@ -67,7 +57,7 @@ class _TeacherShellState extends ConsumerState<TeacherShell> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildNavItem(0, Icons.dashboard_outlined, Icons.dashboard, 'Dashboard'),
-            _buildNavItem(1, Icons.class_outlined, Icons.class_, 'Classes'),
+            _buildNavItem(1, Icons.dashboard_customize_outlined, Icons.dashboard_customize, 'My Desk'),
             _buildNavItem(2, Icons.chat_bubble_outline, Icons.chat_bubble, 'Chat'),
             _buildNavItem(3, Icons.person_outline, Icons.person, 'Profile'),
           ],

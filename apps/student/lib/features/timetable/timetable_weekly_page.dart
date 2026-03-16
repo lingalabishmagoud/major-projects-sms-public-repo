@@ -1,25 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
+import 'package:shared/src/models/timetable_entry.dart';
+import 'package:shared/src/repositories/student_repository_timetable.dart';
 
-class TimetableWeeklyPage extends StatelessWidget {
+class TimetableWeeklyPage extends ConsumerStatefulWidget {
   const TimetableWeeklyPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // Mock Data for Weekly Timetable
-    final timeSlots = ['09:00', '10:00', '11:00', '12:00', '01:00', '02:00', '03:00'];
-    final days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-    
-    // Mock Schedule Data: dayIndex -> { timeIndex -> Subject }
-    final schedule = {
-      0: {0: 'Math', 1: 'Phy', 2: 'Chem', 4: 'Lab', 5: 'Lab'}, // Mon
-      1: {0: 'CS', 1: 'Math', 2: 'Eng', 4: 'Sports'}, // Tue
-      2: {0: 'Phy', 1: 'Chem', 2: 'CS', 4: 'Lib'}, // Wed
-      3: {0: 'Math', 1: 'CS', 2: 'Seminar', 4: 'Club'}, // Thu
-      4: {0: 'Chem', 1: 'Phy', 2: 'Eng', 4: 'Mentoring'}, // Fri
-      5: {0: 'Extra', 1: 'Extra'}, // Sat
-    };
+  ConsumerState<TimetableWeeklyPage> createState() => _TimetableWeeklyPageState();
+}
 
+class _TimetableWeeklyPageState extends ConsumerState<TimetableWeeklyPage> {
+  bool _isLoading = true;
+  List<TimetableEntry> _schedule = [];
+  final List<String> _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTimetable();
+  }
+
+  Future<void> _loadTimetable() async {
+    final userAsync = ref.read(currentUserProvider);
+    final userId = userAsync.valueOrNull?.$id;
+    if (userId != null) {
+      final repo = ref.read(studentRepositoryProvider);
+      final entries = await repo.getTimetable(userId);
+      if (mounted) {
+        setState(() {
+          _schedule = entries;
+          _isLoading = false;
+        });
+      }
+    } else {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
@@ -30,49 +55,117 @@ class TimetableWeeklyPage extends StatelessWidget {
                 _buildHeader(context),
                 _buildClassInfo(),
                 Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.vertical,
-                    padding: const EdgeInsets.all(16),
-                    physics: const BouncingScrollPhysics(),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      child: GlassContainer(
-                        borderRadius: BorderRadius.circular(20),
-                        padding: const EdgeInsets.all(16),
-                        child: Table(
-                          defaultColumnWidth: const FixedColumnWidth(100),
-                          border: TableBorder.all(color: Colors.white10),
-                          children: [
-                            // Header Row (Times)
-                            TableRow(
-                              children: [
-                                _buildHeaderCell('DAY / TIME'),
-                                ...timeSlots.map((t) => _buildHeaderCell(t)),
-                              ],
-                            ),
-                            // Data Rows (Days)
-                            ...List.generate(days.length, (dayIndex) {
-                              return TableRow(
-                                children: [
-                                  _buildDayCell(days[dayIndex]),
-                                  ...List.generate(timeSlots.length, (timeIndex) {
-                                      final subject = schedule[dayIndex]?[timeIndex] ?? '-';
-                                      return _buildSubjectCell(subject);
-                                  }),
-                                ],
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: _buildScheduleMatrixView(),
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildScheduleMatrixView() {
+    if (_isLoading) return const Center(child: CircularProgressIndicator(color: AppTheme.neonCyan));
+    if (_schedule.isEmpty) return const Center(child: Text('No timetable available.', style: TextStyle(color: Colors.white54)));
+
+    // Generate unique time columns from data
+    final Map<String, Map<String, String>> timeKeyMap = {};
+    for (var slot in _schedule) {
+      final start = slot.startTime;
+      final end = slot.endTime;
+      if (start.isEmpty) continue;
+      final key = '$start-$end';
+      timeKeyMap[key] = {'start': start, 'end': end};
+    }
+
+    final sortedTimeKeys = timeKeyMap.keys.toList()..sort((a, b) {
+      return timeKeyMap[a]!['start']!.compareTo(timeKeyMap[b]!['start']!);
+    });
+
+    final List<String> dayLabels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Center(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: GlassContainer(
+              padding: EdgeInsets.zero,
+              borderRadius: BorderRadius.circular(20),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: DataTable(
+                  horizontalMargin: 16,
+                  columnSpacing: 24,
+                  headingRowColor: MaterialStateProperty.all(AppTheme.neonCyan.withOpacity(0.1)),
+                  dataRowColor: MaterialStateProperty.all(Colors.transparent),
+                  dividerThickness: 1,
+                  columns: [
+                    const DataColumn(label: Text('DAY', style: TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold))),
+                    ...sortedTimeKeys.map((key) => DataColumn(
+                      label: Text('${timeKeyMap[key]!['start']}\n${timeKeyMap[key]!['end']}', textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold, fontSize: 12))
+                    )),
+                  ],
+                  rows: List.generate(_days.length, (rowIndex) {
+                    final dayFull = _days[rowIndex];
+                    final dayLabel = dayLabels[rowIndex];
+                    return DataRow(
+                      cells: [
+                        DataCell(Text(dayLabel, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))),
+                        ...sortedTimeKeys.map((key) {
+                          final start = timeKeyMap[key]!['start'];
+                          final end = timeKeyMap[key]!['end'];
+                          
+                          // Find if this day has a slot with this start and end time
+                          final slotList = _schedule.where(
+                            (s) => s.dayOfWeek == dayFull && s.startTime == start && s.endTime == end
+                          ).toList();
+                          
+                          bool hasClass = slotList.isNotEmpty;
+                          String displayLabel = '';
+                          String room = '';
+                          if (hasClass) {
+                            final slotData = slotList.first;
+                            displayLabel = slotData.subjectName;
+                            if (displayLabel.length > 8) displayLabel = displayLabel.substring(0, 8) + '..';
+                            room = slotData.roomNumber;
+                          }
+
+                          return DataCell(
+                            Container(
+                              width: 80,
+                              height: 50,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: hasClass ? AppTheme.neonCyan.withOpacity(0.1) : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: hasClass ? AppTheme.neonCyan.withOpacity(0.3) : Colors.transparent),
+                              ),
+                              child: hasClass 
+                                ? Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(displayLabel, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                      if (room.isNotEmpty)
+                                        Text('Rm $room', style: const TextStyle(color: Colors.white54, fontSize: 9)),
+                                    ],
+                                  )
+                                : const Text('-', style: TextStyle(color: Colors.white24)),
+                            ),
+                          );
+                        }),
+                      ]
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -109,9 +202,7 @@ class TimetableWeeklyPage extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildInfoItem(Icons.meeting_room, 'Room 304', 'Classroom'),
-          Container(width: 1, height: 40, color: Colors.white24),
-          _buildInfoItem(Icons.person, 'Dr. Roberts', 'Class Mentor'),
+          _buildInfoItem(Icons.info_outline, 'Live Sync', 'Timetable is updated automatically'),
         ],
       ),
     );
@@ -130,43 +221,6 @@ class TimetableWeeklyPage extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _buildHeaderCell(String text) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      color: AppTheme.neonPurple.withOpacity(0.2),
-      child: Text(text, style: const TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center),
-    );
-  }
-
-  Widget _buildDayCell(String text) {
-     return Container(
-      padding: const EdgeInsets.all(12),
-      color: Colors.white10,
-      child: Center(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
-    );
-  }
-
-  Widget _buildSubjectCell(String text) {
-    final isBreak = text == '-';
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.all(8),
-      child: Center(
-        child: isBreak 
-          ? const Icon(Icons.remove, color: Colors.white10, size: 12)
-          : Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.neonCyan.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.neonCyan.withOpacity(0.2)),
-            ),
-            child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11), textAlign: TextAlign.center),
-          ),
-      ),
     );
   }
 }

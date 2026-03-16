@@ -1,10 +1,23 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 import '../announcements/create_announcement_page.dart';
+import '../announcements/manage_announcements_page.dart';
 import '../timetable/manage_timetable_page.dart';
 import 'campus_voice_page.dart';
 import 'manage_classes_page.dart';
+import 'manage_subjects_page.dart';
+import '../calendar/admin_calendar_page.dart';
+import '../leaves/admin_leave_page.dart';
+import 'manage_students_page.dart';
+import 'approve_student_account_page.dart';
+import 'manage_teachers_page.dart';
+import 'approve_teacher_account_page.dart';
+import 'manage_placements_page.dart';
+import 'manage_library_page.dart';
+import 'manage_clubs_page.dart';
+import '../grades/admin_grades_page.dart';
 
 class AdminDashboard extends ConsumerStatefulWidget {
   const AdminDashboard({super.key});
@@ -25,46 +38,105 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
   int _totalClasses = 0;
   List<Map<String, dynamic>> _auditLogs = [];
   bool _statsLoading = true;
-  Timer? _refreshTimer;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
 
   @override
   void initState() {
     super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
     _loadRealTimeStats();
-    // Auto-refresh every 30 seconds
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadRealTimeStats());
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.profilesCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.classesCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.campusVoicesCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) {
+        _loadRealTimeStats();
+        _addRealtimeLog(event);
+      }
+    });
+  }
+
+  void _addRealtimeLog(RealtimeMessage event) {
+    if (!mounted) return;
+    
+    String action = 'UPDATE';
+    if (event.events.any((e) => e.contains('.create'))) action = 'CREATE';
+    if (event.events.any((e) => e.contains('.delete'))) action = 'DELETE';
+    
+    String collection = 'SYSTEM';
+    if (event.events.any((e) => e.contains(AppwriteConstants.profilesCollection))) collection = 'USER';
+    if (event.events.any((e) => e.contains(AppwriteConstants.classesCollection))) collection = 'CLASS';
+    if (event.events.any((e) => e.contains(AppwriteConstants.campusVoicesCollection))) collection = 'VOICE';
+    
+    final log = {
+      'action': '$action $collection',
+      'profiles': {'full_name': 'System / Event Trigger'},
+      'timestamp': DateTime.now().toIso8601String(),
+    };
+    
+    setState(() {
+      _auditLogs.insert(0, log);
+      if (_auditLogs.length > 5) _auditLogs.removeLast();
+    });
   }
 
   @override
   void dispose() {
-    _refreshTimer?.cancel();
+    _subscription?.close();
     super.dispose();
   }
 
   Future<void> _loadRealTimeStats() async {
     try {
-      final supabase = Supabase.instance.client;
+      final databases = Databases(_client);
 
-      // Parallel fetch all stats
       final results = await Future.wait([
-        supabase.from('profiles').select('id, role').eq('role', 'student'),
-        supabase.from('profiles').select('id, role').eq('role', 'teacher'),
-        supabase.from('classes').select('id'),
-        supabase.from('audit_logs')
-            .select('id, action, timestamp, profiles!inner(full_name)')
-            .order('timestamp', ascending: false)
-            .limit(5),
-        supabase.from('profiles').select('id').limit(500),
+        databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.profilesCollection,
+          queries: [Query.equal('role', 'student'), Query.limit(1000)],
+        ),
+        databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.profilesCollection,
+          queries: [Query.equal('role', 'teacher'), Query.limit(1000)],
+        ),
+        databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.classesCollection,
+          queries: [Query.limit(1000)],
+        ),
+        databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.profilesCollection,
+          queries: [Query.limit(500)],
+        ),
       ]);
 
       if (mounted) {
         setState(() {
-          _totalStudents = (results[0] as List).length;
-          _totalTeachers = (results[1] as List).length;
-          _totalClasses = (results[2] as List).length;
-          _auditLogs = List<Map<String, dynamic>>.from(results[3] as List);
-          // Approximate "active users" = total profiles (since no session tracking)
-          _activeUsers = (results[4] as List).length;
+          _totalStudents = results[0].total;
+          _totalTeachers = results[1].total;
+          _totalClasses = results[2].total;
+          if (_auditLogs.isEmpty && results[3].documents.isNotEmpty) {
+             _auditLogs = results[3].documents.take(3).map((doc) => {
+               'action': 'USER FETCH',
+               'profiles': {'full_name': doc.data['full_name'] ?? doc.data['name'] ?? 'System'},
+               'timestamp': doc.$createdAt,
+             }).toList();
+          }
+          _activeUsers = results[3].total;
           _statsLoading = false;
         });
       }
@@ -88,12 +160,192 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
             const SizedBox(height: 24),
             _buildSecurityControls(),
             const SizedBox(height: 24),
+
+            // ─── Student Management ─────────────────────────────────────
+            Text('Student Management', style: AppTheme.titleLarge.copyWith(fontSize: 18, color: AppTheme.adminPrimary)),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'MANAGE STUDENTS',
+              subtitle: 'View, search, filter & edit student details by year and branch.',
+              label: 'Open Portal',
+              gradient: const LinearGradient(colors: [Color(0xFF1565C0), Color(0xFF42A5F5)]),
+              shadowColor: const Color(0xFF1565C0),
+              icon: Icons.school,
+              badge: 'STUDENTS',
+              badgeColor: Colors.lightBlueAccent,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageStudentsPage())),
+            ),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'APPROVE STUDENT ACCOUNT',
+              subtitle: 'Review and approve new student registration requests.',
+              label: 'Review Now',
+              gradient: const LinearGradient(colors: [Color(0xFF1B5E20), Color(0xFF4CAF50)]),
+              shadowColor: const Color(0xFF1B5E20),
+              icon: Icons.how_to_reg,
+              badge: 'NEW',
+              badgeColor: AppTheme.neonGreen,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApproveStudentAccountPage())),
+            ),
+
+            const SizedBox(height: 24),
+
+            // ─── Teacher Management ─────────────────────────────────────
+            Text('Teacher Management', style: AppTheme.titleLarge.copyWith(fontSize: 18, color: AppTheme.adminPrimary)),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'MANAGE TEACHERS',
+              subtitle: 'View, search & edit teacher details by department and staff type.',
+              label: 'Open Portal',
+              gradient: const LinearGradient(colors: [Color(0xFF4A148C), Color(0xFFAB47BC)]),
+              shadowColor: const Color(0xFF4A148C),
+              icon: Icons.group,
+              badge: 'TEACHERS',
+              badgeColor: Colors.purpleAccent,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageTeachersPage())),
+            ),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'APPROVE TEACHER ACCOUNT',
+              subtitle: 'Review and approve new teacher registration requests.',
+              label: 'Review Now',
+              gradient: const LinearGradient(colors: [Color(0xFF880E4F), Color(0xFFE91E63)]),
+              shadowColor: const Color(0xFF880E4F),
+              icon: Icons.verified_user,
+              badge: 'PENDING',
+              badgeColor: Colors.pink,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApproveTeacherAccountPage())),
+            ),
+
+            const SizedBox(height: 24),
+
+            // ─── Quick Operations Grid ─────────────────────────────────
             Text('Quick Operations', style: AppTheme.titleLarge.copyWith(fontSize: 18, color: AppTheme.adminPrimary)),
             const SizedBox(height: 16),
             _buildActionGrid(),
             const SizedBox(height: 24),
+
+            // ─── Management Portals ─────────────────────────────────────
+            Text('Management Portals', style: AppTheme.titleLarge.copyWith(fontSize: 18, color: AppTheme.adminPrimary)),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'PLACEMENTS CELL',
+              subtitle: 'Manage placement drives, companies and student opportunities.',
+              label: 'Open Portal',
+              gradient: const LinearGradient(colors: [Color(0xFF004D40), Color(0xFF26A69A)]),
+              shadowColor: const Color(0xFF004D40),
+              icon: Icons.work_outline,
+              badge: 'CAREERS',
+              badgeColor: Colors.tealAccent,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagePlacementsPage())),
+            ),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'LIBRARY MANAGEMENT',
+              subtitle: 'Manage books, resources, and library memberships.',
+              label: 'Open Portal',
+              gradient: const LinearGradient(colors: [Color(0xFF451A03), Color(0xFFF97316)]),
+              shadowColor: const Color(0xFF451A03),
+              icon: Icons.local_library,
+              badge: 'LIBRARY',
+              badgeColor: Colors.orange,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageLibraryPage())),
+            ),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'GRADING SYSTEM',
+              subtitle: 'Manage grading templates and approve pending exam results.',
+              label: 'Open Portal',
+              gradient: const LinearGradient(colors: [Color(0xFF880E4F), Color(0xFFC2185B)]),
+              shadowColor: const Color(0xFF880E4F),
+              icon: Icons.grade,
+              badge: 'EXAMS',
+              badgeColor: Colors.deepPurpleAccent,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminGradesPage())),
+            ),
+            const SizedBox(height: 16),
+            _buildBigCard(
+              title: 'CLUBS MANAGEMENT',
+              subtitle: 'Manage student clubs, events and memberships.',
+              label: 'Open Portal',
+              gradient: const LinearGradient(colors: [Color(0xFF1A0533), Color(0xFFD946EF)]),
+              shadowColor: const Color(0xFF1A0533),
+              icon: Icons.groups,
+              badge: 'CLUBS',
+              badgeColor: Colors.pinkAccent,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageClubsPage())),
+            ),
+
+            const SizedBox(height: 24),
             _buildLiveAuditLogs(),
             const SizedBox(height: 100),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Big Card Widget (same style as student's Results Declared) ──────────
+  Widget _buildBigCard({
+    required String title,
+    required String subtitle,
+    required String label,
+    required LinearGradient gradient,
+    required Color shadowColor,
+    required IconData icon,
+    required String badge,
+    required Color badgeColor,
+    required VoidCallback onTap,
+  }) {
+    return SpringButton(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [BoxShadow(color: shadowColor.withOpacity(0.5), blurRadius: 15, offset: const Offset(0, 5))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(title, style: AppTheme.labelSmall.copyWith(color: Colors.white70)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(12)),
+                  child: Text(badge, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), borderRadius: BorderRadius.circular(16)),
+                  child: Icon(icon, color: Colors.white, size: 28),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward, size: 16, color: Colors.white),
+              ],
+            ),
           ],
         ),
       ),
@@ -203,9 +455,10 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
             ),
           ),
           if (!_statsLoading)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('Data refresh every 30s  •  Last updated just now', style: const TextStyle(color: Colors.white24, fontSize: 10)),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Live data sync active  •  Real-time connection established',
+                  style: TextStyle(color: Colors.white24, fontSize: 10)),
             ),
         ],
       ),
@@ -245,7 +498,7 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
               const Divider(color: Colors.white10, height: 24),
               _buildSwitchRow(
                 'Pause Database Operations',
-                'Halt all standard read/write queries to Supabase.',
+                'Halt all standard read/write queries to Appwrite.',
                 isDbPaused,
                 AppTheme.adminSecondary,
                 (val) => setState(() => isDbPaused = val),
@@ -254,10 +507,10 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
+                      children: [
                         Text('System Backup', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                         SizedBox(height: 4),
                         Text('Generate an immediate snapshot of current data.', style: TextStyle(color: Colors.white54, fontSize: 12)),
@@ -276,7 +529,9 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
                       }
                     },
                     style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.adminPrimary), foregroundColor: AppTheme.adminPrimary),
-                    icon: isBackingUp ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.adminPrimary)) : const Icon(Icons.save_alt, size: 18),
+                    icon: isBackingUp
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.adminPrimary))
+                        : const Icon(Icons.save_alt, size: 18),
                     label: Text(isBackingUp ? 'Backing Up...' : 'Backup'),
                   ),
                 ],
@@ -301,11 +556,7 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
             ],
           ),
         ),
-        Switch(
-          value: value,
-          onChanged: onChanged,
-          activeColor: activeColor,
-        ),
+        Switch(value: value, onChanged: onChanged, activeColor: activeColor),
       ],
     );
   }
@@ -316,28 +567,32 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
         Row(
           children: [
             Expanded(child: _buildGridItem('Global\nBroadcast', Icons.campaign, AppTheme.adminSecondary, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateAnnouncementPage()));
-            })),
-            const SizedBox(width: 16),
-            Expanded(child: _buildGridItem('Manage\nTimetables', Icons.calendar_today, Colors.blueAccent, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageTimetablePage()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageAnnouncementsPage()));
             })),
             const SizedBox(width: 16),
             Expanded(child: _buildGridItem('Campus\nVoice', Icons.forum, Colors.purpleAccent, () {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const CampusVoicePage()));
+            })),
+            const SizedBox(width: 16),
+            Expanded(child: _buildGridItem('Manage\nClasses', Icons.class_, Colors.orange, () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageClassesPage()));
             })),
           ],
         ),
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _buildGridItem('Manage\nClasses', Icons.class_, Colors.orange, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageClassesPage()));
+            Expanded(child: _buildGridItem('Manage\nSubjects', Icons.book, Colors.teal, () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageSubjectsPage()));
             })),
             const SizedBox(width: 16),
-            Expanded(child: const SizedBox()),
+            Expanded(child: _buildGridItem('Calendar', Icons.calendar_month, Colors.pinkAccent, () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminCalendarPage()));
+            })),
             const SizedBox(width: 16),
-            Expanded(child: const SizedBox()),
+            Expanded(child: _buildGridItem('Leaves &\nApprovals', Icons.assignment_return, Colors.blueAccent, () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLeavePage()));
+            })),
           ],
         ),
       ],
@@ -356,7 +611,8 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
           children: [
             Icon(icon, color: color, size: 30),
             const SizedBox(height: 8),
-            Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -384,7 +640,6 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
           child: _auditLogs.isEmpty
             ? Column(
                 children: [
-                  // Fallback static audit entries if no real data
                   _buildLogItem('AUTH', 'System initialized.', Colors.green, 'Today'),
                   const Divider(color: Colors.white10),
                   _buildLogItem('INFO', 'No audit logs recorded yet.', Colors.blue, ''),
@@ -425,12 +680,11 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: tagColor.withOpacity(0.2), borderRadius: BorderRadius.circular(4)),
-            child: Text(tag.length > 8 ? tag.substring(0, 8) : tag, style: TextStyle(color: tagColor, fontSize: 8, fontWeight: FontWeight.bold)),
+            child: Text(tag.length > 8 ? tag.substring(0, 8) : tag,
+                style: TextStyle(color: tagColor, fontSize: 8, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(message, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          ),
+          Expanded(child: Text(message, style: const TextStyle(color: Colors.white70, fontSize: 12))),
           Text(time, style: const TextStyle(color: Colors.white38, fontSize: 10)),
         ],
       ),

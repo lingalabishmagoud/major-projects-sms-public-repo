@@ -1,17 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'features/auth/login_screen.dart';
-import 'features/dashboard/dashboard_page.dart';
 import 'features/shell/teacher_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Supabase.initialize(
-    url: SupabaseConstants.url,
-    anonKey: SupabaseConstants.anonKey,
-  );
-
   runApp(const ProviderScope(child: TeacherApp()));
 }
 
@@ -23,7 +16,8 @@ class TeacherApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Teacher App',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green, brightness: Brightness.dark),
+        colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.green, brightness: Brightness.dark),
         useMaterial3: true,
         scaffoldBackgroundColor: AppTheme.backgroundDark,
         appBarTheme: const AppBarTheme(
@@ -38,21 +32,35 @@ class TeacherApp extends ConsumerWidget {
   }
 }
 
-class AuthGate extends ConsumerWidget {
+class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return StreamBuilder<AuthState>(
-      stream: Supabase.instance.client.auth.onAuthStateChange,
-      builder: (context, snapshot) {
-        final session = snapshot.data?.session ?? Supabase.instance.client.auth.currentSession;
-        if (session != null) {
-          return const TeacherShell();
-        } else {
-          return const LoginScreen();
-        }
-      },
-    );
+  ConsumerState<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends ConsumerState<AuthGate> {
+  bool? _isLoggedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    final authService = ref.read(authServiceProvider);
+    final loggedIn = await authService.isLoggedIn;
+    if (mounted) setState(() => _isLoggedIn = loggedIn);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoggedIn == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return _isLoggedIn! ? const TeacherShell() : const LoginScreen();
   }
 }

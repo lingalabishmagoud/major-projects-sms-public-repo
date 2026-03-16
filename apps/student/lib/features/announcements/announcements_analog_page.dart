@@ -1,42 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 
-class AnnouncementsAnalogPage extends StatelessWidget {
+class AnnouncementsAnalogPage extends StatefulWidget {
   const AnnouncementsAnalogPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> announcements = [
-      {
-        'title': 'Cultural Fest 2026',
-        'from': 'Principal Office',
-        'date': '2 hrs ago',
-        'content': 'The annual cultural fest "Nebula" is scheduled for Feb 10th. Auditions start tomorrow at the Auditorium.',
-        'important': true,
-      },
-      {
-        'title': 'Project Submission Extended',
-        'from': 'HOD CS Dept',
-        'date': 'Yesterday',
-        'content': 'Due to multiple requests, the final year project submission deadline has been extended by 3 days.',
-        'important': false,
-      },
-      {
-        'title': 'Library Maintenance',
-        'from': 'Librarian',
-        'date': '2 days ago',
-        'content': 'The digital library server will be down for maintenance this Sunday from 2 AM to 6 AM.',
-        'important': false,
-      },
-       {
-        'title': 'Guest Lecture: AI Future',
-        'from': 'Placement Cell',
-        'date': '3 days ago',
-        'content': 'Dr. S. K. Gupta from Google DeepMind will be delivering a talk on the future of AGI.',
-        'important': true,
-      },
-    ];
+  State<AnnouncementsAnalogPage> createState() => _AnnouncementsAnalogPageState();
+}
 
+class _AnnouncementsAnalogPageState extends State<AnnouncementsAnalogPage> {
+  List<Map<String, dynamic>> _announcements = [];
+  bool _isLoading = true;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
+
+  @override
+  void initState() {
+    super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+    _loadAnnouncements();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.announcementsCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) _loadAnnouncements();
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.close();
+    super.dispose();
+  }
+
+  Future<void> _loadAnnouncements() async {
+    if (_announcements.isEmpty) setState(() => _isLoading = true);
+    try {
+      final databases = Databases(_client);
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.announcementsCollection,
+        queries: [
+          Query.orderDesc(r'$createdAt'),
+        ],
+      );
+      if (mounted) {
+        setState(() {
+          _announcements = response.documents.map((d) {
+            final data = d.data;
+            data['created_at'] = d.$createdAt;
+            return data;
+          }).toList();
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
@@ -59,21 +92,32 @@ class AnnouncementsAnalogPage extends StatelessWidget {
                       const SizedBox(width: 16),
                       Text('RECALL BOARD', style: AppTheme.titleLarge),
                       const Spacer(),
-                      const Icon(Icons.filter_list, color: Colors.white54),
+                      GestureDetector(
+                        onTap: _loadAnnouncements,
+                        child: const Icon(Icons.refresh, color: Colors.white54),
+                      ),
                     ],
                   ),
                 ),
                 Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(20),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: announcements.length,
-                    separatorBuilder: (c, i) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) {
-                      final item = announcements[index];
-                      return _buildAnnouncementCard(item, index);
-                    },
-                  ),
+                  child: _isLoading 
+                    ? const Center(child: CircularProgressIndicator(color: AppTheme.neonCyan))
+                    : _announcements.isEmpty
+                      ? const Center(child: Text('No announcements available', style: TextStyle(color: Colors.white54)))
+                      : RefreshIndicator(
+                          onRefresh: _loadAnnouncements,
+                          color: AppTheme.neonCyan,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(20),
+                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                            itemCount: _announcements.length,
+                            separatorBuilder: (c, i) => const SizedBox(height: 16),
+                            itemBuilder: (context, index) {
+                              final item = _announcements[index];
+                              return _buildAnnouncementCard(item, index);
+                            },
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -84,7 +128,9 @@ class AnnouncementsAnalogPage extends StatelessWidget {
   }
 
   Widget _buildAnnouncementCard(Map<String, dynamic> item, int index) {
-    // Add staggered animation delay in real app, simply showing card here
+    bool isImportant = (item['target_role'] == 'all' || item['target_role'] == 'student');
+    Color color = isImportant ? Colors.redAccent : Colors.blueAccent;
+
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -96,38 +142,39 @@ class AnnouncementsAnalogPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: item['important'] ? Colors.red.withOpacity(0.2) : Colors.blue.withOpacity(0.2),
+                  color: color.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: item['important'] ? Colors.redAccent : Colors.blueAccent),
+                  border: Border.all(color: color),
                 ),
                 child: Text(
-                  item['from'], 
+                  (item['target_role'] ?? 'General').toString().toUpperCase(), 
                   style: TextStyle(
-                    color: item['important'] ? Colors.redAccent : Colors.blueAccent, 
+                    color: color, 
                     fontSize: 10, 
                     fontWeight: FontWeight.bold
                   )
                 ),
               ),
-              Text(item['date'], style: AppTheme.labelSmall),
+              Text(_formatTime(item['created_at']), style: AppTheme.labelSmall),
             ],
           ),
           const SizedBox(height: 12),
-          Text(item['title'], style: AppTheme.titleLarge.copyWith(fontSize: 18)),
+          Text(item['title'] ?? 'Notice', style: AppTheme.titleLarge.copyWith(fontSize: 18)),
           const SizedBox(height: 8),
-          Text(item['content'], style: AppTheme.bodyMedium.copyWith(color: Colors.white70)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Icon(Icons.picture_as_pdf, color: Colors.white38, size: 20),
-              const SizedBox(width: 8),
-              Text('Attachment.pdf', style: AppTheme.labelSmall),
-              const Spacer(),
-              Switch(value: false, onChanged: (v){}, activeColor: AppTheme.neonGreen),
-            ],
-          ),
+          Text(item['content'] ?? '', style: AppTheme.bodyMedium.copyWith(color: Colors.white70)),
         ],
       ),
     );
+  }
+
+  String _formatTime(String? ts) {
+    if (ts == null) return '';
+    final dt = DateTime.tryParse(ts);
+    if (dt == null) return '';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    return 'Just now';
   }
 }

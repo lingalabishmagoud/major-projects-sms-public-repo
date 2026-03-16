@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -15,6 +16,8 @@ class LocalDataService {
 
   static Future<void> init({GlobalKey<NavigatorState>? navigatorKey}) async {
     _navigatorKey = navigatorKey;
+    if (kIsWeb) return; // Notifications and permissions not fully supported/needed on web
+    
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidSettings);
     

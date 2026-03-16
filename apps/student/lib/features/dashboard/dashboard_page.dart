@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 
 // Imports for Navigation
 import '../announcements/announcements_analog_page.dart';
@@ -20,18 +21,81 @@ import '../calendar/academic_calendar_page.dart';
 import '../placements/placement_page.dart';
 import '../clubs/clubs_page.dart';
 import '../campus_voice/campus_voice_page.dart';
+import '../attendance/student_qr_scan_page.dart';
+import '../leaves/student_leave_page.dart';
 
 import '../shared/mascot_loader.dart';
 
-class StudentDashboard extends StatefulWidget {
+final dashboardAttendanceProvider = FutureProvider<double>((ref) async {
+  final user = await ref.watch(authServiceProvider).getCurrentUser();
+  if (user == null) return 0.0;
+  final records = await ref.watch(studentRepositoryProvider).getAttendanceRecords(user.$id);
+  if (records.isEmpty) return 0.0;
+  final present = records.where((r) => r['status'] == 'present').length;
+  return present / records.length;
+});
+
+class StudentDashboard extends ConsumerStatefulWidget {
   const StudentDashboard({super.key});
 
   @override
-  State<StudentDashboard> createState() => _StudentDashboardState();
+  ConsumerState<StudentDashboard> createState() => _StudentDashboardState();
 }
 
-class _StudentDashboardState extends State<StudentDashboard> {
-  final String _studentName = "Rohit";
+class _StudentDashboardState extends ConsumerState<StudentDashboard> {
+  List<Map<String, dynamic>> _announcements = [];
+  bool _isLoadingAnnouncements = true;
+  RealtimeSubscription? _subscription;
+  late final Client _client;
+
+  @override
+  void initState() {
+    super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+    _loadAnnouncements();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final realtime = Realtime(_client);
+    _subscription = realtime.subscribe([
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.announcementsCollection}.documents',
+    ]);
+    
+    _subscription?.stream.listen((event) {
+      if (mounted) _loadAnnouncements();
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.close();
+    super.dispose();
+  }
+
+  Future<void> _loadAnnouncements() async {
+    try {
+      final databases = Databases(_client);
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.announcementsCollection,
+        queries: [
+          Query.orderDesc(r'$createdAt'),
+          Query.limit(5),
+        ],
+      );
+      if (mounted) {
+        setState(() {
+          _announcements = response.documents.map((d) => d.data).toList();
+          _isLoadingAnnouncements = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingAnnouncements = false);
+    }
+  }
 
   void _navigateTo(Widget page) {
     navigateWithMascot(context, page);
@@ -39,6 +103,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final userAsync = ref.watch(currentUserProvider);
+    final fullName = userAsync.valueOrNull?.name ?? 'Student';
+    final now = DateTime.now();
+    final dayNames = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
+    final monthNames = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    final dateLabel = '${dayNames[now.weekday - 1]}, ${monthNames[now.month - 1]} ${now.day}, ${now.year}';
+    final attendancePercentAsync = ref.watch(dashboardAttendanceProvider);
+    final currentAttendance = attendancePercentAsync.value ?? 0.0;
+
     return SafeArea(
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -46,7 +119,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
+            _buildHeader(fullName, dateLabel),
             const SizedBox(height: 24),
             _buildSearchBar(),
             const SizedBox(height: 16),
@@ -54,7 +127,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
             const SizedBox(height: 24),
             
             // 1. Attendance Progress (Replaces old 'Progress')
-            _buildAttendanceCard(),
+            _buildAttendanceCard(currentAttendance),
             const SizedBox(height: 24),
             
             // 2. Announcements
@@ -67,6 +140,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
             // 4. Results (Big)
             _buildResultsCard(),
+            const SizedBox(height: 24),
+
+            // 5. Leave Management
+            _buildLeaveCard(),
             const SizedBox(height: 100), 
           ],
         ),
@@ -76,7 +153,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   // --- Widgets ---
 
-  Widget _buildHeader() {
+  Widget _buildHeader(String fullName, String dateLabel) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -84,7 +161,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'WEDNESDAY, JAN 28, 2026',
+              dateLabel,
               style: AppTheme.labelSmall.copyWith(
                 color: AppTheme.neonCyan.withOpacity(0.7),
                 letterSpacing: 1.2,
@@ -97,7 +174,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 children: [
                   const TextSpan(text: 'HI, '),
                   TextSpan(
-                    text: 'ROHIT!\n', 
+                    text: '${fullName.toUpperCase()}!\n', 
                     style: TextStyle(color: AppTheme.neonCyan),
                   ),
                   const TextSpan(text: 'READY CONQUER?'),
@@ -107,16 +184,26 @@ class _StudentDashboardState extends State<StudentDashboard> {
           ],
         ),
         SpringButton(
-          onTap: () {}, // Profile tap could go to profile tab
+          onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (c) => const ProfilePage(
+              appName: 'Student Portal',
+              primaryColor: AppTheme.studentPrimary,
+              gradient: AppTheme.studentGradient,
+            )));
+          },
           child: Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppTheme.neonPink, width: 2),
             ),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 24,
-              backgroundImage: NetworkImage('https://i.pravatar.cc/150?img=11'),
+              backgroundColor: AppTheme.studentPrimary,
+              child: Text(
+                fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ),
           ),
         ),
@@ -162,12 +249,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
         ),
       ),
       onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scanner Launching...')));
+        _navigateTo(const StudentQrScanPage());
       },
     );
   }
 
-  Widget _buildAttendanceCard() {
+  Widget _buildAttendanceCard(double percentage) {
     return SpringButton(
       onTap: () => _navigateTo(const AttendanceAnalogPage()),
       child: GlassContainer(
@@ -184,9 +271,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 children: [
                   Text('ATTENDANCE', style: AppTheme.labelSmall.copyWith(color: Colors.white60)),
                   const SizedBox(height: 8),
-                  Text('85%', style: AppTheme.displayLarge.copyWith(fontSize: 48, color: AppTheme.neonGreen)),
+                  Text('${(percentage * 100).toStringAsFixed(0)}%', style: AppTheme.displayLarge.copyWith(fontSize: 48, color: AppTheme.neonGreen)),
                   const SizedBox(height: 8),
-                  Text('You can skip 2 more classes.', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text(percentage >= 0.75 ? 'Great going! Keep it up.' : 'Warning: Attendance is low.', style: TextStyle(color: Colors.white70, fontSize: 12)),
                 ],
               ),
             ),
@@ -197,7 +284,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 alignment: Alignment.center,
                 children: [
                    CircularProgressIndicator(
-                     value: 0.85,
+                     value: percentage,
                      strokeWidth: 12,
                      backgroundColor: Colors.white10,
                      color: AppTheme.neonGreen,
@@ -220,21 +307,33 @@ class _StudentDashboardState extends State<StudentDashboard> {
            mainAxisAlignment: MainAxisAlignment.spaceBetween,
            children: [
              Text('ANNOUNCEMENTS', style: AppTheme.titleLarge.copyWith(fontSize: 14)),
-             const Icon(Icons.arrow_forward, color: Colors.white54, size: 16),
+             GestureDetector(
+               onTap: () => _navigateTo(const AnnouncementsAnalogPage()),
+               child: const Icon(Icons.arrow_forward, color: Colors.white54, size: 16),
+             ),
            ],
         ),
         const SizedBox(height: 12),
         SizedBox(
           height: 140,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            children: [
-              _buildAnnouncementCard('Fest Alert', 'Cultural Fest reg open!', Colors.pinkAccent),
-              const SizedBox(width: 16),
-              _buildAnnouncementCard('Exams', 'Datesheet updated.', Colors.orangeAccent),
-            ],
-          ),
+          child: _isLoadingAnnouncements
+            ? const Center(child: CircularProgressIndicator(color: AppTheme.neonCyan))
+            : _announcements.isEmpty
+              ? const Center(child: Text('No new announcements.', style: TextStyle(color: Colors.white54)))
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: _announcements.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 16),
+                  itemBuilder: (context, index) {
+                    final a = _announcements[index];
+                    return _buildAnnouncementCard(
+                      a['title'] ?? 'Notice',
+                      a['content'] ?? '',
+                      (a['target_role'] == 'all' || a['target_role'] == 'student') ? Colors.pinkAccent : Colors.orangeAccent
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -397,6 +496,49 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 const Text('View Report', style: TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold)),
                 const SizedBox(width: 8),
                 const Icon(Icons.arrow_forward, size: 16, color: AppTheme.neonCyan),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLeaveCard() {
+    return SpringButton(
+      onTap: () => _navigateTo(const StudentLeavePage()),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF047857), Color(0xFF10B981)]), // Same as Teacher Gradient
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: const [BoxShadow(color: Color(0xFF047857), blurRadius: 15, offset: Offset(0, 5))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('LEAVES & APPROVALS', style: AppTheme.labelSmall.copyWith(color: Colors.white70)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: const Text('PORTAL', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('Manage Leave', style: AppTheme.displayLarge.copyWith(fontSize: 24)),
+            const SizedBox(height: 8),
+            const Text('Apply for leaves and track your approval status.', style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Text('Open Portal', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                SizedBox(width: 8),
+                Icon(Icons.arrow_forward, size: 16, color: Colors.white),
               ],
             ),
           ],

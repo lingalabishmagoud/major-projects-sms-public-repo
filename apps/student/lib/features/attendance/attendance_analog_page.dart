@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-class AttendanceAnalogPage extends StatefulWidget {
+final attendanceRecordsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final user = await ref.watch(authServiceProvider).getCurrentUser();
+  if (user == null) return [];
+  return ref.watch(studentRepositoryProvider).getAttendanceRecords(user.$id);
+});
+
+class AttendanceAnalogPage extends ConsumerStatefulWidget {
   const AttendanceAnalogPage({super.key});
 
   @override
-  State<AttendanceAnalogPage> createState() => _AttendanceAnalogPageState();
+  ConsumerState<AttendanceAnalogPage> createState() => _AttendanceAnalogPageState();
 }
 
-class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
-  final List<Map<String, dynamic>> _attendedClasses = [
-    {'subject': 'Mathematics', 'time': '09:00 AM', 'status': 'Present', 'topic': 'Calculus II'},
-    {'subject': 'CS Fundamentals', 'time': '10:30 AM', 'status': 'Present', 'topic': 'Binary Trees'},
-    {'subject': 'Physics Lab', 'time': '02:00 PM', 'status': 'Absent', 'topic': 'Optics Experiment'},
-  ];
+class _AttendanceAnalogPageState extends ConsumerState<AttendanceAnalogPage> {
+  // We'll extract state directly inside build using ref.watch
 
   @override
   Widget build(BuildContext context) {
+    final recordsAsync = ref.watch(attendanceRecordsProvider);
+
     return Scaffold(
       body: Stack(
         children: [
@@ -27,21 +33,27 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
               children: [
                 _buildHeader(context),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildCalendar(),
-                        const SizedBox(height: 24),
-                        _buildPredictor(),
-                         const SizedBox(height: 32),
-                        Text('TODAY\'S ATTENDANCE', style: AppTheme.labelSmall.copyWith(color: AppTheme.neonCyan, letterSpacing: 1.5)),
-                        const SizedBox(height: 16),
-                        _buildClassList(),
-                      ],
-                    ),
+                  child: recordsAsync.when(
+                    loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.neonCyan)),
+                    error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+                    data: (records) {
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        physics: const BouncingScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildCalendar(records),
+                            const SizedBox(height: 24),
+                            _buildPredictor(records),
+                            const SizedBox(height: 32),
+                            Text('RECENT ATTENDANCE', style: AppTheme.labelSmall.copyWith(color: AppTheme.neonCyan, letterSpacing: 1.5)),
+                            const SizedBox(height: 16),
+                            _buildClassList(records),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -72,7 +84,7 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
     );
   }
 
-  Widget _buildCalendar() {
+  Widget _buildCalendar(List<Map<String, dynamic>> records) {
     return GlassContainer(
       padding: const EdgeInsets.all(16),
       borderRadius: BorderRadius.circular(24),
@@ -96,12 +108,18 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
             ),
             calendarBuilders: CalendarBuilders(
               markerBuilder: (context, date, events) {
-                 if (date.day % 3 == 0) {
-                   return Positioned(bottom: 1, child: _buildDot(Colors.redAccent)); 
-                 } else if (date.weekday != 6 && date.weekday != 7) {
-                    return Positioned(bottom: 1, child: _buildDot(AppTheme.neonGreen)); 
-                 }
-                 return null;
+                 final docDate = records.where((r) {
+                   try {
+                     final d = DateTime.parse(r['date'].toString());
+                     return d.year == date.year && d.month == date.month && d.day == date.day;
+                   } catch (_) { return false; }
+                 }).toList();
+
+                 if (docDate.isEmpty) return null;
+                 
+                 // If any absent, mark as red dot, else green dot
+                 final hasAbsent = docDate.any((r) => r['status'] == 'absent');
+                 return Positioned(bottom: 1, child: _buildDot(hasAbsent ? Colors.redAccent : AppTheme.neonGreen)); 
               },
             ),
           ),
@@ -143,7 +161,12 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
     );
   }
 
-  Widget _buildPredictor() {
+  Widget _buildPredictor(List<Map<String, dynamic>> records) {
+    // Calculate percentage
+    int totalClasses = records.length;
+    int presentClasses = records.where((r) => r['status'] == 'present').length;
+    double percentage = totalClasses == 0 ? 0.0 : presentClasses / totalClasses;
+
     return GlassContainer(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -159,29 +182,47 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
           ),
           const SizedBox(height: 12),
           Text(
-            'You can skip 2 more classes and remain above 75%.',
+            'Keep attending your classes to maintain a high streak!',
             style: AppTheme.titleLarge.copyWith(fontSize: 18),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
           LinearProgressIndicator(
-            value: 0.78,
+            value: percentage,
             backgroundColor: Colors.white10,
             color: AppTheme.neonGreen,
             borderRadius: BorderRadius.circular(10),
             minHeight: 8,
           ),
           const SizedBox(height: 8),
-          const Text('Current: 78%', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          Text('Current: ${(percentage * 100).toStringAsFixed(1)}%', style: const TextStyle(color: Colors.white54, fontSize: 12)),
         ],
       ),
     );
   }
 
-  Widget _buildClassList() {
+  Widget _buildClassList(List<Map<String, dynamic>> records) {
+    if (records.isEmpty) {
+      return const Center(child: Text('No attendance records found.', style: TextStyle(color: Colors.white70)));
+    }
+    
+    // Show only the 5 most recent records
+    final recentRecords = List<Map<String, dynamic>>.from(records);
+    recentRecords.sort((a, b) {
+       final dateA = DateTime.tryParse(a['date'] ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
+       final dateB = DateTime.tryParse(b['date'] ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
+       return dateB.compareTo(dateA);
+    });
+
     return Column(
-      children: _attendedClasses.map((item) {
-        final isPresent = item['status'] == 'Present';
+      children: recentRecords.take(5).map((item) {
+        final isPresent = item['status'] == 'present';
+        final subjectName = item['subject_name'] ?? 'Unknown Subject';
+        final statusText = isPresent ? 'Present' : 'Absent';
+        
+        DateTime parsedDate = DateTime.tryParse(item['date'] ?? '') ?? DateTime.now();
+        final timeString = DateFormat('MMM dd, yyyy').format(parsedDate);
+        
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: GlassContainer(
@@ -205,15 +246,15 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item['subject'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                      Text(item['topic'], style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      Text(subjectName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(isPresent ? 'Attended' : 'Missed', style: const TextStyle(color: Colors.white54, fontSize: 12)),
                     ],
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(item['time'], style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(timeString, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                     const SizedBox(height: 4),
                      Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -221,7 +262,7 @@ class _AttendanceAnalogPageState extends State<AttendanceAnalogPage> {
                         color: isPresent ? AppTheme.neonGreen.withOpacity(0.2) : Colors.red.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(item['status'], style: TextStyle(color: isPresent ? AppTheme.neonGreen : Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
+                      child: Text(statusText, style: TextStyle(color: isPresent ? AppTheme.neonGreen : Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),

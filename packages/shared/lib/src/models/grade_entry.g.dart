@@ -7,20 +7,36 @@ part of 'grade_entry.dart';
 // **************************************************************************
 
 GradeEntry _$GradeEntryFromJson(Map<String, dynamic> json) => GradeEntry(
-  subjectName: json['subjectName'] as String,
+  id: json[r'$id'] as String?,
+  studentId: json['student_id'] as String?,
+  studentName: json['studentName'] as String?,
+  templateId: json['template_id'] as String?,
+  status: json['status'] as String?,
+  regulation: json['regulation'] as String?,
+  subjectName: json['subject_id'] as String,
   grade: json['grade'] as String,
   score: (json['score'] as num).toDouble(),
-  maxScore: (json['maxScore'] as num).toDouble(),
-  examType: json['examType'] as String,
+  maxScore: (json['max_score'] as num).toDouble(),
+  examType: json['exam_type'] as String,
+  examTypeKey: json['exam_type_key'] as String?,
   feedback: json['feedback'] as String? ?? '',
+  componentsJson: json['components_json'] as String?,
 );
 
 Map<String, dynamic> _$GradeEntryToJson(GradeEntry instance) =>
     <String, dynamic>{
-      'subjectName': instance.subjectName,
+      r'$id': instance.id,
+      'student_id': instance.studentId,
+      'studentName': instance.studentName,
+      'template_id': instance.templateId,
+      'status': instance.status,
+      'regulation': instance.regulation,
+      'subject_id': instance.subjectName,
       'grade': instance.grade,
       'score': instance.score,
-      'maxScore': instance.maxScore,
-      'examType': instance.examType,
+      'max_score': instance.maxScore,
+      'exam_type': instance.examType,
+      'exam_type_key': instance.examTypeKey,
       'feedback': instance.feedback,
+      'components_json': instance.componentsJson,
     };

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import '../classes/mark_attendance_page.dart';
+import '../classes/attendance_history_page.dart';
 import 'package:shared/shared.dart';
+import 'student_list_page.dart';
 
 class ClassesPage extends ConsumerWidget {
   const ClassesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userId = ref.watch(authServiceProvider).currentUser?.id;
+    final userId = ref.watch(currentUserProvider).value?.$id;
     if (userId == null) return const Center(child: Text('Not logged in'));
 
     return Scaffold(
@@ -41,7 +44,7 @@ class ClassesPage extends ConsumerWidget {
   Widget _buildClassCard(BuildContext context, AssignedSubject subject) {
     return SpringButton(
       onTap: () {
-        // Navigate
+        Navigator.push(context, MaterialPageRoute(builder: (context) => StudentListPage(subject: subject)));
       },
       child: GlassContainer(
         padding: const EdgeInsets.all(20),

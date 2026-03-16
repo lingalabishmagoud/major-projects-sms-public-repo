@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'local_todo_service.dart';
 import 'add_reminder_page.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
 
 class RemindersPage extends StatefulWidget {
   const RemindersPage({super.key});
@@ -30,24 +30,24 @@ class _RemindersPageState extends State<RemindersPage> {
 
   Future<void> _checkAndRequestPermissions() async {
     // 1. Check Exact Alarm (Critical for timing)
-    if (await Permission.scheduleExactAlarm.isDenied) {
-      await Permission.scheduleExactAlarm.request();
+    if (await ph.Permission.scheduleExactAlarm.isDenied) {
+      await ph.Permission.scheduleExactAlarm.request();
     }
 
     // 2. Check System Alert Window (Critical for Full Screen Intent on some devices)
     // This corresponds to "Display over other apps"
-    if (await Permission.systemAlertWindow.isDenied) {
+    if (await ph.Permission.systemAlertWindow.isDenied) {
       if (mounted) {
         _showPermissionDialog(
           title: 'Additional Permission Needed',
           content: 'To ensure alarms show full-screen when the screen is locked, please allow "Display over other apps" permission.',
-          permission: Permission.systemAlertWindow,
+          permission: ph.Permission.systemAlertWindow,
         );
       }
     }
   }
 
-  void _showPermissionDialog({required String title, required String content, required Permission permission}) {
+  void _showPermissionDialog({required String title, required String content, required ph.Permission permission}) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
