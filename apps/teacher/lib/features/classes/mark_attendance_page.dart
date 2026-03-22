@@ -4,11 +4,13 @@ import 'package:shared/shared.dart';
 class MarkAttendancePage extends ConsumerStatefulWidget {
   final String subjectId;
   final String subjectName;
+  final String classId;
 
   const MarkAttendancePage({
     super.key, 
     required this.subjectId, 
     required this.subjectName,
+    required this.classId,
   });
 
   @override
@@ -28,7 +30,7 @@ class _MarkAttendancePageState extends ConsumerState<MarkAttendancePage> {
 
   Future<void> _loadStudents() async {
     try {
-      final students = await ref.read(teacherRepositoryProvider).getEnrolledStudents(widget.subjectId);
+      final students = await ref.read(teacherRepositoryProvider).getEnrolledStudents(widget.classId);
       setState(() {
         _students = students;
         for (var s in students) {

@@ -22,6 +22,10 @@ class GradingTemplate {
   /// ID of the custom Regulation document (if created via Regulation Editor)
   @JsonKey(name: 'regulation_id')
   final String? regulationId;
+  @JsonKey(name: 'year')
+  final int? year;
+  @JsonKey(name: 'semester')
+  final int? semester;
 
   GradingTemplate({
     required this.id,
@@ -33,6 +37,8 @@ class GradingTemplate {
     required this.regulation,
     required this.examTypeKey,
     this.regulationId,
+    this.year,
+    this.semester,
   });
 
   factory GradingTemplate.fromJson(Map<String, dynamic> json) =>

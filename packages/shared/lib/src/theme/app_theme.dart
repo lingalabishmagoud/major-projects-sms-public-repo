@@ -72,17 +72,18 @@ class AppTheme {
   static InputDecoration inputDecoration(Color primaryColor, {String? hintText, IconData? prefixIcon}) {
     return InputDecoration(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Colors.white.withOpacity(0.05),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       hintText: hintText,
-      prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: Colors.grey.shade400) : null,
+      hintStyle: TextStyle(color: Colors.white54),
+      prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: Colors.white54) : null,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

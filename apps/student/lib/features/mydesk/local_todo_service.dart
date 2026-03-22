@@ -18,47 +18,51 @@ class LocalDataService {
     _navigatorKey = navigatorKey;
     if (kIsWeb) return; // Notifications and permissions not fully supported/needed on web
     
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidSettings);
-    
-    await _notifications.initialize(
-        initSettings,
-        onDidReceiveNotificationResponse: (response) {
-            if (response.payload != null && _navigatorKey?.currentState != null) {
-              try {
-                final payload = jsonDecode(response.payload!);
-                _navigatorKey!.currentState!.push(
-                  MaterialPageRoute(builder: (_) => ReminderAlarmPage(payload: payload))
-                );
-              } catch (e) {
-                debugPrint('Error parsing notification payload: $e');
+    try {
+      const androidSettings = AndroidInitializationSettings('@mipmap/launcher_icon');
+      const initSettings = InitializationSettings(android: androidSettings);
+      
+      await _notifications.initialize(
+          initSettings,
+          onDidReceiveNotificationResponse: (response) {
+              if (response.payload != null && _navigatorKey?.currentState != null) {
+                try {
+                  final payload = jsonDecode(response.payload!);
+                  _navigatorKey!.currentState!.push(
+                    MaterialPageRoute(builder: (_) => ReminderAlarmPage(payload: payload))
+                  );
+                } catch (e) {
+                  debugPrint('Error parsing notification payload: $e');
+                }
               }
-            }
-        }
-    );
-    
-    tz_data.initializeTimeZones();
-    
-    // Check if app was launched by notification
-    final NotificationAppLaunchDetails? launchDetails = await _notifications.getNotificationAppLaunchDetails();
-    if (launchDetails != null && launchDetails.didNotificationLaunchApp && launchDetails.notificationResponse?.payload != null) {
-       Future.delayed(const Duration(milliseconds: 500), () {
-        if (_navigatorKey?.currentState != null) {
-             try {
-                final payload = jsonDecode(launchDetails.notificationResponse!.payload!);
-                _navigatorKey!.currentState!.push(
-                  MaterialPageRoute(builder: (_) => ReminderAlarmPage(payload: payload))
-                );
-              } catch (e) {
-                debugPrint('Error parsing launch payload: $e');
-              }
-        }
-       });
-    }
+          }
+      );
+      
+      tz_data.initializeTimeZones();
+      
+      // Check if app was launched by notification
+      final NotificationAppLaunchDetails? launchDetails = await _notifications.getNotificationAppLaunchDetails();
+      if (launchDetails != null && launchDetails.didNotificationLaunchApp && launchDetails.notificationResponse?.payload != null) {
+         Future.delayed(const Duration(milliseconds: 500), () {
+          if (_navigatorKey?.currentState != null) {
+               try {
+                  final payload = jsonDecode(launchDetails.notificationResponse!.payload!);
+                  _navigatorKey!.currentState!.push(
+                    MaterialPageRoute(builder: (_) => ReminderAlarmPage(payload: payload))
+                  );
+                } catch (e) {
+                  debugPrint('Error parsing launch payload: $e');
+                }
+          }
+         });
+      }
 
-    await Permission.notification.request();
-    if (await Permission.scheduleExactAlarm.isDenied) {
-      await Permission.scheduleExactAlarm.request();
+      await Permission.notification.request();
+      if (await Permission.scheduleExactAlarm.isDenied) {
+        await Permission.scheduleExactAlarm.request();
+      }
+    } catch (e) {
+      debugPrint('LocalDataService init bypassed due to error: $e');
     }
   }
 

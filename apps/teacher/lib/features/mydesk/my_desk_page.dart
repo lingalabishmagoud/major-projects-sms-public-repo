@@ -3,10 +3,10 @@ import 'package:shared/shared.dart';
 
 // Imports for Feature Pages
 import 'virtual_classroom_page.dart';
-import 'news_feed_page.dart';
 import 'notes_page.dart';
 import 'reminders_page.dart';
 import 'todo_page.dart';
+import '../classes/classes_page.dart';
 
 class MyDeskPage extends StatelessWidget {
   const MyDeskPage({super.key});
@@ -57,7 +57,7 @@ class MyDeskPage extends StatelessWidget {
                     subtitle: 'Latest Updates & Articles',
                     icon: Icons.newspaper,
                     color: Colors.pinkAccent,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsFeedPage())),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampusNewsFeedPage())),
                   ),
                   const SizedBox(height: 16),
                   _buildDeskItem(
@@ -85,6 +85,15 @@ class MyDeskPage extends StatelessWidget {
                     icon: Icons.check_circle_outline,
                     color: AppTheme.neonGreen,
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TodoPage())),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildDeskItem(
+                    context,
+                    title: 'My Classes',
+                    subtitle: 'View Assigned Classes & Students',
+                    icon: Icons.class_outlined,
+                    color: AppTheme.neonPink,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClassesPage())),
                   ),
                    const SizedBox(height: 100), // Bottom padding for nav bar
                 ],

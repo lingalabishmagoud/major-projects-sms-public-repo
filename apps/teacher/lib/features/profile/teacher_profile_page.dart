@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared/shared.dart';
 import 'package:shared/src/config/appwrite_constants.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../auth/login_screen.dart';
 
 class TeacherProfilePage extends ConsumerStatefulWidget {
   const TeacherProfilePage({super.key});
@@ -225,7 +226,15 @@ class _TeacherProfilePageState extends ConsumerState<TeacherProfilePage> {
             ]))),
           const SizedBox(height: 24),
 
-          SpringButton(onTap: () async { await ref.read(authServiceProvider).signOut(); },
+          SpringButton(onTap: () async {
+            await ref.read(authServiceProvider).signOut();
+            if (mounted) {
+              Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
+            }
+          },
             child: Container(width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(border: Border.all(color: Colors.redAccent), borderRadius: BorderRadius.circular(16), color: Colors.redAccent.withOpacity(0.1)),
               child: const Center(child: Text('LOG OUT', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, letterSpacing: 1.5))))),

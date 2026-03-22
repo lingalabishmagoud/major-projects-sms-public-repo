@@ -14,120 +14,220 @@ class TeacherRepository {
   Databases get databases => _databases;
   Account get account => _account;
 
-  // Get subjects assigned to this teacher
+  // Get subjects assigned to this teacher — uses parallel fetches for speed
   Future<List<AssignedSubject>> getAssignedSubjects(String teacherId) async {
     try {
-      // Find the teacher record
+      // Step 1: find the teachers-collection doc for this auth user
       final teacherResp = await _databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.teachersCollection,
         queries: [Query.equal('profile_id', teacherId), Query.limit(1)],
       );
-      if (teacherResp.documents.isEmpty) return [];
 
-      final tId = teacherResp.documents.first.$id;
+      // Build a list of IDs to try (teachers doc ID + raw profile_id as fallback)
+      final List<String> teacherIdsToTry = [];
+      if (teacherResp.documents.isNotEmpty) {
+        teacherIdsToTry.add(teacherResp.documents.first.$id);
+      }
 
-      // Get class_subjects for this teacher
-      final response = await _databases.listDocuments(
-        databaseId: AppwriteConstants.databaseId,
-        collectionId: AppwriteConstants.classSubjectsCollection,
-        queries: [Query.equal('teacher_id', tId), Query.limit(100)],
-      );
-
-      final List<AssignedSubject> subjects = [];
-      for (final row in response.documents) {
-        final data = row.data;
-
-        // Fetch subject info
-        String subjectName = 'Unknown';
-        String subjectCode = 'N/A';
+      // If we didn't find anything by profile_id, try by email (accounts created via Admin SDK
+      // may have an auth $id that doesn't match the stored profile_id).
+      if (teacherResp.documents.isEmpty) {
         try {
-          final subject = await _databases.getDocument(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.subjectsCollection,
-            documentId: data['subject_id'],
-          );
-          subjectName = subject.data['name'] ?? subjectName;
-          subjectCode = subject.data['code'] ?? subjectCode;
-        } catch (_) {}
-
-        // Fetch class info
-        String className = 'Unknown Class';
-        String classId = data['class_id'] ?? '';
-        try {
-          final aClass = await _databases.getDocument(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.classesCollection,
-            documentId: classId,
-          );
-          className = aClass.data['name'] ?? className;
-        } catch (_) {}
-
-        // Count students in class
-        int count = 0;
-        try {
-          final studentsInClass = await _databases.listDocuments(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.profilesCollection,
-            queries: [
-              Query.equal('class_id', classId),
-              Query.equal('role', 'student'),
-              Query.limit(1000),
-            ],
-          );
-          count = studentsInClass.total;
-        } catch (_) {}
-
-        // Get schedule
-        String roomNumber = 'TBD';
-        String timeSlot = 'TBD';
-        try {
-          final scheduleResp = await _databases.listDocuments(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.classSchedulesCollection,
-            queries: [
-              Query.equal('subject_id', data['subject_id']),
-              Query.equal('class_id', classId),
-              Query.limit(1),
-            ],
-          );
-          if (scheduleResp.documents.isNotEmpty) {
-            final sched = scheduleResp.documents.first.data;
-            roomNumber = sched['room_number'] ?? 'TBD';
-            timeSlot =
-                '${sched['day_of_week']} ${sched['start_time']?.toString().substring(0, 5) ?? ''}';
+          final userAccount = await _account.get();
+          final email = userAccount.email;
+          if (email.isNotEmpty) {
+            final emailResp = await _databases.listDocuments(
+              databaseId: AppwriteConstants.databaseId,
+              collectionId: AppwriteConstants.teachersCollection,
+              queries: [Query.equal('email', email), Query.limit(1)],
+            );
+            if (emailResp.documents.isNotEmpty) {
+              teacherIdsToTry.add(emailResp.documents.first.$id);
+            }
           }
         } catch (_) {}
-
-        subjects.add(AssignedSubject(
-          id: row.$id,
-          subjectId: data['subject_id'] ?? '',
-          name: '$subjectName - $className',
-          code: subjectCode,
-          studentCount: count,
-          roomNumber: roomNumber,
-          timeSlot: timeSlot,
-          classId: classId,
-          className: className,
-        ));
       }
+
+      // Always also try the raw profile/auth id as a fallback (some admins store it directly)
+      if (!teacherIdsToTry.contains(teacherId)) {
+        teacherIdsToTry.add(teacherId);
+      }
+
+      // Step 2: query class_subjects for each candidate id in parallel
+      final csResponses = await Future.wait(
+        teacherIdsToTry.map((tid) => _databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.classSubjectsCollection,
+          queries: [Query.equal('teacher_id', tid), Query.limit(100)],
+        ).catchError((_) => null)),
+      );
+
+      // Merge + deduplicate all class_subject documents
+      final Map<String, dynamic> uniqueRows = {};
+      for (final resp in csResponses) {
+        if (resp == null) continue;
+        for (final doc in resp.documents) {
+          uniqueRows[doc.$id] = doc;
+        }
+      }
+
+      if (uniqueRows.isEmpty) return [];
+
+      final rows = uniqueRows.values.toList();
+
+      // Step 3: parallel-fetch all subjects and unique classes needed
+      final subjectIds = rows.map((r) => r.data['subject_id'] as String?).whereType<String>().toSet().toList();
+      final directClassIds = rows.map((r) => r.data['class_id'] as String?).whereType<String>().where((id) => id.isNotEmpty).toSet().toList();
+
+      // Fetch all subjects in parallel
+      final subjectFutures = subjectIds.map((sid) => _databases.getDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.subjectsCollection,
+        documentId: sid,
+      ).catchError((_) => null));
+
+      // Fetch all direct class IDs in parallel
+      final classFutures = directClassIds.map((cid) => _databases.getDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.classesCollection,
+        documentId: cid,
+      ).catchError((_) => null));
+
+      final subjectResults = await Future.wait(subjectFutures);
+      final classResults = await Future.wait(classFutures);
+
+      // Build lookup maps
+      final Map<String, Map<String, dynamic>> subjectMap = {};
+      for (int i = 0; i < subjectIds.length; i++) {
+        if (subjectResults[i] != null) {
+          subjectMap[subjectIds[i]] = {...subjectResults[i]!.data};
+        }
+      }
+
+      final Map<String, Map<String, dynamic>> classMap = {};
+      for (int i = 0; i < directClassIds.length; i++) {
+        if (classResults[i] != null) {
+          final doc = classResults[i]!;
+          classMap[directClassIds[i]] = {...doc.data, '_id': doc.$id};
+        }
+      }
+
+      // Step 4: build AssignedSubject list — branch-based classes resolved in parallel
+      final List<AssignedSubject> subjects = [];
+
+      // Step 5: for each class, count students + fetch schedule in parallel
+      // We defer the async fetching to an array of futures to run everything concurrently
+
+      final List<Future<void>> fetchFutures = [];
+
+      for (final row in rows) {
+        final data = row.data;
+        final subId = data['subject_id'] as String? ?? '';
+        final subInfo = subjectMap[subId];
+        final subjectName = subInfo?['name'] ?? 'Unknown';
+        final subjectCode = subInfo?['code'] ?? 'N/A';
+
+        // Resolve which classes this row applies to
+        List<Map<String, dynamic>> matchingClasses = [];
+
+        if (data['branch'] != null && data['year'] != null && data['semester'] != null) {
+          try {
+            final classResp = await _databases.listDocuments(
+              databaseId: AppwriteConstants.databaseId,
+              collectionId: AppwriteConstants.classesCollection,
+              queries: [
+                Query.equal('branch', data['branch']),
+                Query.equal('year', data['year']),
+                Query.equal('semester', data['semester']),
+                Query.limit(50),
+              ],
+            );
+            matchingClasses = classResp.documents.map((d) => {...d.data, '_id': d.$id}).toList();
+          } catch (_) {}
+        }
+
+        final directClassId = data['class_id'] as String? ?? '';
+        if (directClassId.isNotEmpty) {
+          final alreadyHas = matchingClasses.any((c) => (c['_id'] ?? c['\$id']) == directClassId);
+          if (!alreadyHas) {
+            if (classMap.containsKey(directClassId)) {
+              matchingClasses.add({...classMap[directClassId]!, '_id': directClassId});
+            } else {
+              try {
+                final doc = await _databases.getDocument(
+                  databaseId: AppwriteConstants.databaseId,
+                  collectionId: AppwriteConstants.classesCollection,
+                  documentId: directClassId,
+                );
+                matchingClasses.add({...doc.data, '_id': doc.$id});
+              } catch (_) {}
+            }
+          }
+        }
+
+        for (final classData in matchingClasses) {
+          final classId = (classData['_id'] ?? classData['\$id'] ?? '') as String;
+          final className = classData['name'] ?? 'Unknown Class';
+          if (classId.isEmpty) continue;
+
+          fetchFutures.add((() async {
+            final results = await Future.wait([
+              _databases.listDocuments(
+                databaseId: AppwriteConstants.databaseId,
+                collectionId: AppwriteConstants.profilesCollection,
+                queries: [Query.equal('class_id', classId), Query.equal('role', 'student'), Query.equal('is_active', true), Query.limit(1)],
+              ).catchError((_) => null),
+              _databases.listDocuments(
+                databaseId: AppwriteConstants.databaseId,
+                collectionId: AppwriteConstants.classSchedulesCollection,
+                queries: [Query.equal('subject_id', subId), Query.equal('class_id', classId), Query.limit(1)],
+              ).catchError((_) => null),
+            ]);
+
+            final countResp = results[0];
+            final schedResp = results[1];
+
+            int count = countResp?.total ?? 0;
+            String roomNumber = 'TBD';
+            String timeSlot = 'TBD';
+            if (schedResp != null && schedResp.documents.isNotEmpty) {
+              final sched = schedResp.documents.first.data;
+              roomNumber = sched['room_number'] ?? 'TBD';
+              final st = sched['start_time']?.toString() ?? '';
+              timeSlot = '${sched['day_of_week'] ?? ''} ${st.length >= 5 ? st.substring(0, 5) : st}';
+            }
+
+            subjects.add(AssignedSubject(
+              id: row.$id,
+              subjectId: subId,
+              name: '$subjectName - $className',
+              code: subjectCode,
+              studentCount: count,
+              roomNumber: roomNumber,
+              timeSlot: timeSlot,
+              classId: classId,
+              className: className,
+              year: classData['year'] as int?,
+              semester: classData['semester'] as int?,
+              type: subInfo?['type'] as String?,
+            ));
+          })());
+        }
+      }
+
+      await Future.wait(fetchFutures);
+
       return subjects;
     } catch (e) {
+      print('[TeacherRepo] getAssignedSubjects error: $e');
       return [];
     }
   }
 
   // Get students enrolled in a specific class
-  Future<List<EnrolledStudent>> getEnrolledStudents(String classSubjectId) async {
+  Future<List<EnrolledStudent>> getEnrolledStudents(String classId) async {
     try {
-      // Get the class_id from class_subjects
-      final classSubj = await _databases.getDocument(
-        databaseId: AppwriteConstants.databaseId,
-        collectionId: AppwriteConstants.classSubjectsCollection,
-        documentId: classSubjectId,
-      );
-      final classId = classSubj.data['class_id'];
-
       // Fetch profiles in that class with role=student
       final response = await _databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
@@ -135,6 +235,7 @@ class TeacherRepository {
         queries: [
           Query.equal('class_id', classId),
           Query.equal('role', 'student'),
+          Query.equal('is_active', true),
           Query.limit(200),
         ],
       );
@@ -195,7 +296,6 @@ class TeacherRepository {
         collectionId: AppwriteConstants.attendanceCollection,
         queries: [
            Query.equal('subject_id', subjectId),
-           Query.orderDesc('date'),
            Query.limit(500),
         ],
       );
@@ -205,18 +305,11 @@ class TeacherRepository {
       for (var doc in response.documents) {
         final data = doc.data;
         String studentName = 'Unknown Student';
-        
         try {
-          final studentDoc = await _databases.getDocument(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.studentsCollection,
-            documentId: data['student_id'],
-          );
-          final profileId = studentDoc.data['profile_id'];
           final profileDoc = await _databases.getDocument(
-             databaseId: AppwriteConstants.databaseId,
-             collectionId: AppwriteConstants.profilesCollection,
-             documentId: profileId,
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.profilesCollection,
+            documentId: data['student_id'],
           );
           studentName = profileDoc.data['full_name'] ?? 'Unknown Student';
         } catch (_) {}
@@ -231,6 +324,36 @@ class TeacherRepository {
       return finalRecords;
     } catch (e) {
       return [];
+    }
+  }
+
+  // Get aggregated attendance stat (present / total)
+  Future<String> getSubjectAttendanceStats(String subjectId) async {
+    try {
+      final response = await _databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.attendanceCollection,
+        queries: [
+          Query.equal('subject_id', subjectId),
+          Query.limit(500), // Get all records conceptually for this subject
+        ],
+      );
+
+      if (response.documents.isEmpty) return "No Data";
+
+      int present = 0;
+      int total = response.documents.length;
+      
+      for (final doc in response.documents) {
+        if (doc.data['status'] == 'present') {
+          present++;
+        }
+      }
+
+      double pct = (present / total) * 100;
+      return "${pct.toStringAsFixed(1)}%";
+    } catch (e) {
+      return "0.0%";
     }
   }
 

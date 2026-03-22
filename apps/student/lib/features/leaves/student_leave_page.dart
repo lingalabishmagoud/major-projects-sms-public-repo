@@ -182,22 +182,73 @@ class _StudentLeavePageState extends ConsumerState<StudentLeavePage> {
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundDark,
-      appBar: AppBar(
-        title: const Text('Leave Management'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: userAsync.when(
-        data: (user) {
-          if (user == null) {
-            return const Center(child: Text("Not logged in", style: TextStyle(color: Colors.white)));
-          }
-          final userId = user.$id;
-          final userName = user.name;
-          return _buildMyLeaves(userId: userId, userName: userName);
-        },
-        loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.studentPrimary)),
-        error: (e, s) => Center(child: Text('Error: $e', style: const TextStyle(color: Colors.redAccent))),
+      body: Stack(
+        children: [
+          const GradientBackground(child: SizedBox.expand()),
+          SafeArea(
+            child: Column(
+              children: [
+                // Header matching dashboard template
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 24, 16),
+                  child: Row(
+                    children: [
+                      SpringButton(
+                        onTap: () => Navigator.maybePop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.event_note, color: Colors.greenAccent, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PORTAL',
+                            style: AppTheme.labelSmall.copyWith(color: Colors.greenAccent, letterSpacing: 2),
+                          ),
+                          Text(
+                            'LEAVE MANAGEMENT',
+                            style: AppTheme.titleLarge.copyWith(fontSize: 18),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // Content
+                Expanded(
+                  child: userAsync.when(
+                    data: (user) {
+                      if (user == null) {
+                        return const Center(child: Text("Not logged in", style: TextStyle(color: Colors.white)));
+                      }
+                      final userId = user.$id;
+                      final userName = user.name;
+                      return _buildMyLeaves(userId: userId, userName: userName);
+                    },
+                    loading: () => const Center(child: CircularProgressIndicator(color: AppTheme.studentPrimary)),
+                    error: (e, s) => Center(child: Text('Error: $e', style: const TextStyle(color: Colors.redAccent))),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

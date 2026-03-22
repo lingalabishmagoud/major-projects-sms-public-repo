@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared/shared.dart';
 import 'package:shared/src/config/appwrite_constants.dart';
 import '../id_card/digital_id_analog_page.dart';
+import '../auth/login_screen.dart';
 
 class StudentProfilePage extends ConsumerStatefulWidget {
   const StudentProfilePage({super.key});
@@ -47,8 +48,24 @@ class _StudentProfilePageState extends ConsumerState<StudentProfilePage> {
       if (res.documents.isNotEmpty) {
         _profileId = res.documents.first.$id;
         final data = res.documents.first.data;
-        _profile = data;
+        _profile = Map<String, dynamic>.from(data);
         _bioCtrl.text = data['bio'] ?? '';
+        
+        // Fetch class details
+        try {
+          final classId = data['class_id'];
+          if (classId != null && classId.toString().isNotEmpty) {
+            final classRes = await _db.getDocument(
+              databaseId: AppwriteConstants.databaseId,
+              collectionId: AppwriteConstants.classesCollection,
+              documentId: classId,
+            );
+            _profile!['branch'] = classRes.data['branch'] ?? '';
+            _profile!['year'] = classRes.data['year'];
+            _profile!['semester'] = classRes.data['semester'];
+          }
+        } catch (_) {}
+
         try {
           final raw = data['social_links'] ?? '[]';
           final decoded = jsonDecode(raw) as List;
@@ -407,7 +424,6 @@ class _StudentProfilePageState extends ConsumerState<StudentProfilePage> {
           const SizedBox(height: 24),
 
           // ── Settings ──
-          _buildMenuItem(Icons.settings, 'Settings', () {}),
           _buildMenuItem(Icons.history, 'Activity History', () {}),
           _buildMenuItem(Icons.help_outline, 'Help & Support', () {}),
 
@@ -415,7 +431,17 @@ class _StudentProfilePageState extends ConsumerState<StudentProfilePage> {
 
           // ── Logout ──
           SpringButton(
-            onTap: () async { await ref.read(authServiceProvider).signOut(); },
+            onTap: () async {
+              // Sign out from Appwrite
+              await ref.read(authServiceProvider).signOut();
+              // Navigate to login screen, removing all routes from the stack
+              if (mounted) {
+                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
+              }
+            },
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16),

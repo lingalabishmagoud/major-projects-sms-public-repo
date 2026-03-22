@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Student Management System – Major Project Presentation</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<canvas id="stars-canvas"></canvas>
+<div id="hint">← → Arrow keys to navigate &nbsp;|&nbsp; Space for next</div>
+
+<div id="deck">
+
+  <!-- ═══════════════════════════════════════════ SLIDE 1 – Title -->
+  <div class="slide active" id="s1">
+    <div class="card-wrap title-center">
+      <div class="subtitle-badge">Major Project — 2025–2026</div>
+      <h1 class="title">Student Management<br/>System</h1>
+      <p class="body-text" style="max-width:620px;margin:0 auto 8px;">A full-stack cross-platform mobile application built with Flutter &amp; Appwrite, designed to digitise and unify the entire academic ecosystem of any educational institution.</p>
+      <div class="presenter-block">
+        <div class="presenter-label">Presented by</div>
+        <div>
+          <div class="name">K. Sri Harshitha</div>
+          <div class="rollno">22N81A6247</div>
+        </div>
+        <div>
+          <div class="name">L. Bishma Goud</div>
+          <div class="rollno">22N81A6254</div>
+        </div>
+        <div>
+          <div class="name">K. Vibhas</div>
+          <div class="rollno">22N81A6259</div>
+        </div>
+        <div>
+          <div class="name">G. Vaishnavi</div>
+          <div class="rollno">22N81A6264</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 2 – Abstract -->
+  <div class="slide" id="s2">
+    <div class="card-wrap">
+      <div class="slide-num">02 / 20</div>
+      <h2 class="slide-title">Abstract</h2>
+      <div class="divider"></div>
+      <p class="body-text">The <strong>Student Management System</strong> is a full-stack cross-platform mobile application engineered to eliminate inefficiencies inherent in traditional paper-based academic administration. It connects three distinct user roles — Students, Teachers, and Admins — to a single unified cloud database in real time.</p>
+      <p class="body-text">The application leverages the Flutter framework for a native feel on both Android and iOS, and Appwrite as its secure BaaS layer, handling authentication, document storage, and real-time event streaming — delivering a seamless, instantaneous experience across all devices.</p>
+      <div class="stat-row">
+        <div class="stat-box"><div class="num">3</div><div class="lbl">User Roles</div></div>
+        <div class="stat-box"><div class="num">15+</div><div class="lbl">Core Features</div></div>
+        <div class="stat-box"><div class="num">100%</div><div class="lbl">Cloud-Based</div></div>
+        <div class="stat-box"><div class="num">2</div><div class="lbl">Platforms (Android/iOS)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 3 – Problem Definition -->
+  <div class="slide" id="s3">
+    <div class="card-wrap">
+      <div class="slide-num">03 / 20</div>
+      <h2 class="slide-title">Problem Definition</h2>
+      <div class="divider"></div>
+      <p class="body-text">Academic institutions continue to rely on manual, fragmented, and time-consuming methods that hinder both operational efficiency and the student experience. The core problems identified are:</p>
+      <div class="grid grid-2" style="margin-top:18px;">
+        <div class="info-card"><span class="card-icon">📋</span><h4>Manual Record-Keeping</h4><p>Attendance registers, mark sheets, and leave records are maintained on paper — prone to errors, damage, and loss.</p></div>
+        <div class="info-card"><span class="card-icon">📡</span><h4>Poor Communication</h4><p>Students miss timetable changes, placement opportunities, and urgent announcements due to unreliable notice-board systems.</p></div>
+        <div class="info-card"><span class="card-icon">🔒</span><h4>Data Silos</h4><p>Different departments maintain isolated records, making it impossible to get a holistic view of any student's academic journey.</p></div>
+        <div class="info-card"><span class="card-icon">⏱️</span><h4>Administrative Overhead</h4><p>Faculty spend hours generating attendance statistics and performance reports that could be automated.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 4 – Objectives -->
+  <div class="slide" id="s4">
+    <div class="card-wrap">
+      <div class="slide-num">04 / 20</div>
+      <h2 class="slide-title">Objectives</h2>
+      <div class="divider"></div>
+      <ul class="bullets">
+        <li><span class="tag">Unified Platform:</span> Develop a single application that consolidates attendance, grades, timetables, library, clubs, and placement data into one dashboard.</li>
+        <li><span class="tag">Real-Time Sync:</span> Ensure any update by a Teacher or Admin (e.g., marking attendance) is reflected instantly on the Student's screen without manual refresh.</li>
+        <li><span class="tag">Role-Based Security:</span> Implement strict access control so that each user sees only what their role permits — no data leakage between roles.</li>
+        <li><span class="tag">Cross-Platform Reach:</span> Build on Flutter so the same codebase compiles to native-quality apps on both Android and iOS without separate teams.</li>
+        <li><span class="tag">Paperless Operations:</span> Completely eliminate the need for physical registers, printed circulars, and manual mark entry processes.</li>
+        <li><span class="tag">Scalability:</span> Design the architecture so the system can scale from a single department to an entire university without restructuring.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 5 – Literature Survey 1 -->
+  <div class="slide" id="s5">
+    <div class="card-wrap">
+      <div class="slide-num">05 / 20</div>
+      <h2 class="slide-title">Literature Survey — Paper 1</h2>
+      <div class="divider"></div>
+      <div class="info-card" style="margin-bottom:16px;border-color:rgba(56,189,248,0.3)">
+        <h4>Web-Based Student Information Systems (PHP &amp; MySQL)</h4>
+        <p>Covered digital record-keeping via centralised desktop portal on campus intranet.</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="info-card"><h4>Problem</h4><p>Manual paper-based attendance led to calculation errors and physical record loss at term end.</p></div>
+        <div class="info-card"><h4>Methodology</h4><p>Built on PHP/MySQL, deployed on a local intranet server accessible via desktop browsers only.</p></div>
+        <div class="info-card"><h4>Gaps Identified</h4><p>No mobile access. Restricted to campus network. No push-notification support for students.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 6 – Literature Survey 2 -->
+  <div class="slide" id="s6">
+    <div class="card-wrap">
+      <div class="slide-num">06 / 20</div>
+      <h2 class="slide-title">Literature Survey — Paper 2</h2>
+      <div class="divider"></div>
+      <div class="info-card" style="margin-bottom:16px;border-color:rgba(192,132,252,0.3)">
+        <h4>Android-Based Attendance App with SQLite Storage</h4>
+        <p>Offline-first mobile app for tracking attendance; sync only when on college Wi-Fi.</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="info-card"><h4>Problem</h4><p>Students missed classes due to delayed schedule-change communications via SMS (costly) or notice boards.</p></div>
+        <div class="info-card"><h4>Methodology</h4><p>SQLite local storage on device; sync required physical connection to the college server.</p></div>
+        <div class="info-card"><h4>Gaps Identified</h4><p>Data lost if phone is damaged. Android-only. No real-time teacher↔student data pipeline.</p></div>
+      </div>
+      <div class="info-card" style="margin-top:14px;background:rgba(52,211,153,0.04);border-color:rgba(52,211,153,0.25)">
+        <h4>🔑 Key Finding</h4>
+        <p>Both surveys confirm that real-time cloud integration is the critical missing piece in existing academic management solutions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 7 – System Architecture -->
+  <div class="slide" id="s7">
+    <div class="card-wrap">
+      <div class="slide-num">07 / 20</div>
+      <h2 class="slide-title">System Architecture</h2>
+      <div class="divider"></div>
+      <p class="body-text">The system follows a modern 3-tier cloud architecture where all tiers communicate over HTTPS with JWT-secured endpoints. Real-time events are pushed from the backend to clients via WebSocket subscriptions.</p>
+      <div class="arch-row">
+        <div class="arch-node">
+          <span class="arch-icon">📱</span>
+          <h4>Presentation Tier</h4>
+          <p>Flutter (Dart)<br/>Android &amp; iOS<br/>Adaptive UI per role</p>
+        </div>
+        <div class="arch-arrow">⟶</div>
+        <div class="arch-node">
+          <span class="arch-icon">🛡️</span>
+          <h4>Business Logic Tier</h4>
+          <p>Appwrite BaaS<br/>Auth • API • Realtime<br/>Role-Based Access</p>
+        </div>
+        <div class="arch-arrow">⟶</div>
+        <div class="arch-node">
+          <span class="arch-icon">☁️</span>
+          <h4>Data Tier</h4>
+          <p>Cloud Database<br/>Document Collections<br/>File Storage (Materials)</p>
+        </div>
+      </div>
+      <div class="tech-row" style="margin-top:24px;">
+        <span class="tech-badge badge-blue">Flutter 3.x</span>
+        <span class="tech-badge badge-purple">Dart</span>
+        <span class="tech-badge badge-violet">Appwrite</span>
+        <span class="tech-badge badge-green">VSCode</span>
+        <span class="tech-badge badge-pink">Git / GitHub</span>
+        <span class="tech-badge badge-blue">Android Studio</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 8 – Module Overview -->
+  <div class="slide" id="s8">
+    <div class="card-wrap">
+      <div class="slide-num">08 / 20</div>
+      <h2 class="slide-title">Module Description — Overview</h2>
+      <div class="divider"></div>
+      <p class="body-text">The application is logically divided into three fully independent modules, each tailored to the responsibilities and data permissions of each user role:</p>
+      <div class="grid grid-3" style="margin-top:20px;">
+        <div class="info-card" style="border-color:rgba(56,189,248,0.35);text-align:center;">
+          <span class="card-icon">👨‍💼</span>
+          <h4>Admin Module</h4>
+          <p>Institution setup, user onboarding, infrastructure control, and live audit trails.</p>
+        </div>
+        <div class="info-card" style="border-color:rgba(129,140,248,0.35);text-align:center;">
+          <span class="card-icon">👩‍🏫</span>
+          <h4>Teacher Module</h4>
+          <p>Daily dashboard, attendance marking, grade submission, and study-material uploads.</p>
+        </div>
+        <div class="info-card" style="border-color:rgba(192,132,252,0.35);text-align:center;">
+          <span class="card-icon">🎓</span>
+          <h4>Student Module</h4>
+          <p>Attendance view, grades, timetable, library, placement drives, and clubs.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 9 – Admin Module Detail -->
+  <div class="slide" id="s9">
+    <div class="card-wrap">
+      <div class="slide-num">09 / 20</div>
+      <h2 class="slide-title">Admin Module — Detailed Features</h2>
+      <div class="divider"></div>
+      <div class="grid grid-2">
+        <div class="info-card"><span class="card-icon">🏛️</span><h4>Department &amp; Class Setup</h4><p>Create and configure Departments (CSE, Cybersecurity, AIML, Data Science), assign subjects, and manage class sections.</p></div>
+        <div class="info-card"><span class="card-icon">👥</span><h4>User Management</h4><p>Register and approve Teacher/Student accounts, assign roles, departments, and swap students between classes.</p></div>
+        <div class="info-card"><span class="card-icon">📚</span><h4>Library &amp; Clubs</h4><p>Manage 50+ library books with CRUD operations, oversee student clubs, and publish placement drive notices.</p></div>
+        <div class="info-card"><span class="card-icon">🔒</span><h4>Security Controls</h4><p>Maintenance Mode kill-switch, Pause DB operations toggle, System Backup trigger, and live Audit Log stream.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 10 – Teacher Module -->
+  <div class="slide" id="s10">
+    <div class="card-wrap">
+      <div class="slide-num">10 / 20</div>
+      <h2 class="slide-title">Teacher Module — Detailed Features</h2>
+      <div class="divider"></div>
+      <ul class="bullets">
+        <li><span class="tag">My Desk / Dashboard:</span> Personalized landing page showing today's schedule with a dynamically calculated "Next Class" widget based on current real-time clock.</li>
+        <li><span class="tag">Attendance Marking:</span> Digital roll-call per class section; data is written to the cloud immediately — no manual tallying needed at month end.</li>
+        <li><span class="tag">Grade Management:</span> Subject-wise marks entry and approval flow; supports multiple continuous-assessment components (CIE, SEE).</li>
+        <li><span class="tag">Study Materials:</span> Upload PDFs and documents directly from mobile to cloud storage; students see new materials instantly in their portal.</li>
+        <li><span class="tag">Timetable View:</span> See the complete weekly time-table with assigned classes and room allocation in a clean grid layout.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 11 – Student Module -->
+  <div class="slide" id="s11">
+    <div class="card-wrap">
+      <div class="slide-num">11 / 20</div>
+      <h2 class="slide-title">Student Module — Detailed Features</h2>
+      <div class="divider"></div>
+      <div class="grid grid-2">
+        <div class="info-card"><span class="card-icon">📊</span><h4>Dashboard</h4><p>Attendance percentage circular indicator, today's timetable, and quick-access tiles for all major features.</p></div>
+        <div class="info-card"><span class="card-icon">📅</span><h4>Attendance &amp; Timetable</h4><p>Subject-wise attendance tracking with colour-coded thresholds (green ≥75%, red &lt;75%). Full weekly schedule view.</p></div>
+        <div class="info-card"><span class="card-icon">🏆</span><h4>Grades &amp; Results</h4><p>Secure in-app grade viewer, showing CIE and final exam results as soon as approved by the teacher.</p></div>
+        <div class="info-card"><span class="card-icon">🌐</span><h4>Campus Explore</h4><p>Search 50+ library books, browse active placement drives, and join/view student clubs — all in real-time.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 12 – Implementation Details -->
+  <div class="slide" id="s12">
+    <div class="card-wrap">
+      <div class="slide-num">12 / 20</div>
+      <h2 class="slide-title">Implementation Details</h2>
+      <div class="divider"></div>
+      <div class="grid grid-2">
+        <div>
+          <ul class="bullets">
+            <li><span class="tag">State Management:</span> Provider/Riverpod pattern ensures the UI tree re-renders only when necessary, maintaining 60fps performance.</li>
+            <li><span class="tag">Real-time Subscriptions:</span> Appwrite Realtime WebSocket channels notify clients of DB changes without polling — zero latency feeling.</li>
+            <li><span class="tag">Authentication:</span> JWT-based session tokens stored securely; auto-refresh on expiry; role resolved at server level.</li>
+          </ul>
+        </div>
+        <div>
+          <ul class="bullets">
+            <li><span class="tag">Routing:</span> GoRouter with guarded routes — login role determines the entire navigation tree a user enters.</li>
+            <li><span class="tag">Offline Handling:</span> Graceful degradation with error widgets when connectivity is lost; no silent failures.</li>
+            <li><span class="tag">Development Process:</span> Agile sprints of 2 weeks; feature branches on GitHub; PR reviews before merging to main.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tech-row">
+        <span class="tech-badge badge-blue">GoRouter</span>
+        <span class="tech-badge badge-purple">Provider</span>
+        <span class="tech-badge badge-violet">Appwrite SDK</span>
+        <span class="tech-badge badge-green">Dart Async</span>
+        <span class="tech-badge badge-pink">WebSockets</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 13 – Results Admin 1&2 -->
+  <div class="slide" id="s13">
+    <div class="card-wrap">
+      <div class="slide-num">13 / 20</div>
+      <h2 class="slide-title">Results — Admin Dashboard (System Health)</h2>
+      <div class="divider"></div>
+      <p class="body-text">The Admin Command Centre shows real-time system health, user counts, and security controls. Live data sync is confirmed via the "ONLINE" indicator, reflecting actual Appwrite connection state.</p>
+      <div class="screenshot-grid">
+        <img src="images/admin_1.png" alt="Admin Dashboard - System Health" loading="lazy"/>
+        <img src="images/admin_2.png" alt="Admin Dashboard - Security Controls" loading="lazy"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 14 – Results Admin 3&4 -->
+  <div class="slide" id="s14">
+    <div class="card-wrap">
+      <div class="slide-num">14 / 20</div>
+      <h2 class="slide-title">Results — User Management &amp; Library</h2>
+      <div class="divider"></div>
+      <p class="body-text">The Admin panel enables complete student &amp; teacher lifecycle management — from registration approval to departmental assignment. The lower section showcases Library, Grading System, and Club Management portals with a live Audit Stream.</p>
+      <div class="screenshot-grid">
+        <img src="images/admin_3.png" alt="Admin - Teacher & Student Management" loading="lazy"/>
+        <img src="images/admin_4.png" alt="Admin - Library and Audit Log" loading="lazy"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 15 – Testing -->
+  <div class="slide" id="s15">
+    <div class="card-wrap">
+      <div class="slide-num">15 / 20</div>
+      <h2 class="slide-title">Testing &amp; Validation</h2>
+      <div class="divider"></div>
+      <div class="grid grid-2">
+        <div class="info-card"><span class="card-icon">✅</span><h4>Functional Testing</h4><p>All CRUD operations (Create, Read, Update, Delete) for Users, Classes, Library Items, and Clubs verified manually and via Appwrite console.</p></div>
+        <div class="info-card"><span class="card-icon">🔑</span><h4>Authentication &amp; Role Testing</h4><p>Confirmed that students cannot access teacher/admin routes, and teacher tokens cannot modify admin-only collections.</p></div>
+        <div class="info-card"><span class="card-icon">📱</span><h4>Cross-Platform UI Testing</h4><p>Tested on physical Android devices and iOS Simulator; verified responsive layouts, color contrast (WCAG AA), and navigation flows.</p></div>
+        <div class="info-card"><span class="card-icon">⚡</span><h4>Real-Time Latency Testing</h4><p>Attendance marked by teacher and validated to appear on student screen within &lt;1 second via WebSocket channel.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 16 – Advantages -->
+  <div class="slide" id="s16">
+    <div class="card-wrap">
+      <div class="slide-num">16 / 20</div>
+      <h2 class="slide-title">Advantages &amp; Applications</h2>
+      <div class="divider"></div>
+      <ul class="bullets">
+        <li><span class="tag">Paperless &amp; Eco-Friendly:</span> Completely eliminates attendance registers, printed circulars, and mark sheets — reducing paper waste significantly.</li>
+        <li><span class="tag">Time Efficiency:</span> Attendance reports, grade summaries, and student lists are generated automatically — saving hours of faculty time each week.</li>
+        <li><span class="tag">Remote Access:</span> Cloud-based platform lets students and teachers access all data from home, coffee shop, or anywhere with internet.</li>
+        <li><span class="tag">Data Integrity:</span> All records persist in a reliable cloud database — no risk of physical records being lost, damaged, or falsified.</li>
+        <li><span class="tag">Applicable To:</span> Engineering colleges, arts &amp; science institutions, polytechnics, and any organisation managing student cohorts at scale.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 17 – Limitations -->
+  <div class="slide" id="s17">
+    <div class="card-wrap">
+      <div class="slide-num">17 / 20</div>
+      <h2 class="slide-title">Limitations</h2>
+      <div class="divider"></div>
+      <p class="body-text">While the system delivers significant improvements, the following constraints should be acknowledged:</p>
+      <div class="grid grid-3" style="margin-top:20px;">
+        <div class="info-card" style="border-color:rgba(251,113,133,0.3)"><span class="card-icon">📶</span><h4>Internet Dependency</h4><p>All real-time features require a stable internet connection. Offline functionality is limited to cached data only.</p></div>
+        <div class="info-card" style="border-color:rgba(251,113,133,0.3)"><span class="card-icon">📊</span><h4>Device Requirement</h4><p>Students and teachers must own a compatible Android or iOS smartphone to access the system.</p></div>
+        <div class="info-card" style="border-color:rgba(251,113,133,0.3)"><span class="card-icon">⚙️</span><h4>Initial Setup Effort</h4><p>Requires significant one-time data seeding (departments, subjects, users) before it can be used operationally.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 18 – Future Enhancements -->
+  <div class="slide" id="s18">
+    <div class="card-wrap">
+      <div class="slide-num">18 / 20</div>
+      <h2 class="slide-title">Future Enhancements</h2>
+      <div class="divider"></div>
+      <ul class="bullets">
+        <li><span class="tag">Biometric Attendance:</span> Integrate geo-fencing or facial recognition so attendance is marked automatically when a student enters the classroom.</li>
+        <li><span class="tag">AI Performance Analytics:</span> A machine-learning module to track grade trajectories and flag students at risk of failing before exams.</li>
+        <li><span class="tag">Automated Timetable:</span> Implement a constraint-satisfaction algorithm that generates conflict-free timetables from department and faculty availability data.</li>
+        <li><span class="tag">Parent Portal:</span> A dedicated read-only interface for parents to monitor attendance, grades, and announcements pertaining to their ward.</li>
+        <li><span class="tag">Offline-First Mode:</span> Local SQLite cache with background sync to allow full usage even during network outages.</li>
+        <li><span class="tag">Web Admin Panel:</span> A browser-based dashboard for super-admins to oversee multiple institution instances from a single login.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 19 – Conclusion -->
+  <div class="slide" id="s19">
+    <div class="card-wrap title-center">
+      <div class="slide-num" style="text-align:center;">19 / 20</div>
+      <h2 class="slide-title">Conclusion</h2>
+      <div class="divider" style="margin:0 auto 28px;"></div>
+      <p class="body-text" style="max-width:720px;margin:0 auto 12px;">The <strong>Student Management System</strong> successfully bridges the gap between traditional academic administration and the digital future. By adopting Flutter for a unified cross-platform experience and Appwrite for secure, real-time cloud services, the project delivers a production-quality solution that is scalable, efficient, and genuinely impactful.</p>
+      <p class="body-text" style="max-width:720px;margin:0 auto;">From marking daily attendance to managing an institutional library and broadcast, every workflow has been reimagined to be faster, more reliable, and fully digital. This project demonstrates that a small team with the right technology stack can meaningfully transform the academic experience for thousands of students.</p>
+      <div class="tech-row" style="justify-content:center;margin-top:28px;">
+        <span class="tech-badge badge-blue">Real-Time ✔</span>
+        <span class="tech-badge badge-purple">Cross-Platform ✔</span>
+        <span class="tech-badge badge-violet">Cloud-Secure ✔</span>
+        <span class="tech-badge badge-green">Paperless ✔</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ SLIDE 20 – References -->
+  <div class="slide" id="s20">
+    <div class="card-wrap">
+      <div class="slide-num">20 / 20</div>
+      <h2 class="slide-title">References</h2>
+      <div class="divider"></div>
+      <ul class="bullets">
+        <li>Flutter Official Documentation — <strong>flutter.dev/docs</strong> (UI Framework Reference)</li>
+        <li>Dart Language Tour — <strong>dart.dev/guides</strong> (Programming Language Reference)</li>
+        <li>Appwrite Documentation — <strong>appwrite.io/docs</strong> (Backend-as-a-Service Reference)</li>
+        <li>"A Web-Based Student Information System for Academic Management" — Journal of Technical Education, 2021.</li>
+        <li>"Mobile-Based Attendance Management Using Android and SQLite" — International Journal of Engineering Research, 2020.</li>
+        <li>GoRouter Package Documentation — <strong>pub.dev/packages/go_router</strong></li>
+        <li>Flutter State Management with Provider — <strong>pub.dev/packages/provider</strong></li>
+      </ul>
+    </div>
+  </div>
+
+</div><!-- #deck -->
+
+<!-- ─── Navigation Bar ─── -->
+<div id="nav">
+  <button id="btn-prev" title="Previous Slide">◀</button>
+  <div id="slide-counter">1 / 20</div>
+  <button id="btn-next" title="Next Slide">▶</button>
+</div>
+
+<script>
+// ─── Stars Background ───────────────────────────────────────────
+const canvas = document.getElementById('stars-canvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+function resizeCanvas() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  stars = Array.from({length: 180}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.5 + 0.3,
+    o: Math.random() * 0.6 + 0.1,
+    s: Math.random() * 0.3 + 0.05
+  }));
+}
+function animateStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stars.forEach(s => {
+    s.o += s.s * (Math.random() > 0.5 ? 1 : -1);
+    s.o = Math.max(0.05, Math.min(0.8, s.o));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${s.o})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(animateStars);
+}
+resizeCanvas();
+animateStars();
+window.addEventListener('resize', resizeCanvas);
+
+// ─── Slide Engine ────────────────────────────────────────────────
+const slides = document.querySelectorAll('.slide');
+const counter = document.getElementById('slide-counter');
+const progress = document.getElementById('progress-bar');
+const total = slides.length;
+let cur = 0;
+
+function goTo(n) {
+  if (n < 0 || n >= total) return;
+  const from = slides[cur];
+  const to   = slides[n];
+  const dir  = n > cur;
+
+  from.classList.remove('active');
+  from.classList.add('exit-left');
+  setTimeout(() => from.classList.remove('exit-left'), 900);
+
+  to.style.transform = dir ? 'rotateY(90deg) scale(0.8)' : 'rotateY(-90deg) scale(0.8)';
+  to.style.opacity   = '0';
+  to.classList.add('active');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      to.style.transform = '';
+      to.style.opacity   = '';
+    });
+  });
+
+  cur = n;
+  counter.textContent = `${cur+1} / ${total}`;
+  progress.style.width = `${((cur+1)/total)*100}%`;
+}
+
+document.getElementById('btn-next').addEventListener('click', () => goTo(cur+1));
+document.getElementById('btn-prev').addEventListener('click', () => goTo(cur-1));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(cur+1); }
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); goTo(cur-1); }
+  if (e.key === 'Home')       { e.preventDefault(); goTo(0); }
+  if (e.key === 'End')        { e.preventDefault(); goTo(total-1); }
+});
+
+// Touch swipe
+let tx = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; });
+document.addEventListener('touchend',   e => {
+  const dx = tx - e.changedTouches[0].clientX;
+  if (Math.abs(dx) > 60) dx > 0 ? goTo(cur+1) : goTo(cur-1);
+});
+
+// Init progress
+progress.style.width = `${(1/total)*100}%`;
+</script>
+
+</body>
+</html>

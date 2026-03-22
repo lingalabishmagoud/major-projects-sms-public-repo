@@ -1,28 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import '../dashboard/dashboard_page.dart';
-import '../users/users_page.dart';
+import '../desk/my_desk_page.dart';
 import '../chat/admin_chat_page.dart';
+import '../profile/admin_profile_page.dart';
 
 class AdminShell extends ConsumerStatefulWidget {
   const AdminShell({super.key});
 
   @override
-  ConsumerState<AdminShell> createState() => _AdminShellState();
+  AdminShellState createState() => AdminShellState();
 }
 
-class _AdminShellState extends ConsumerState<AdminShell> {
+/// Global key so dashboard header can switch to Profile tab
+final GlobalKey<AdminShellState> adminShellKey = GlobalKey<AdminShellState>();
+
+class AdminShellState extends ConsumerState<AdminShell> {
   int _currentIndex = 0;
+
+  void setTab(int index) {
+    setState(() => _currentIndex = index);
+  }
+
+  // alias for consistency with student/teacher shells
+  void switchToTab(int index) => setTab(index);
 
   final List<Widget> _pages = [
     const AdminDashboard(),
-    const UsersPage(),
+    const MyDeskPage(),
     const AdminChatPage(),
-    const ProfilePage(
-      appName: 'Admin Console',
-      primaryColor: AppTheme.adminPrimary,
-      gradient: AppTheme.adminGradient,
-    ),
+    AdminProfilePage(),
   ];
 
   @override
@@ -58,7 +65,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildNavItem(0, Icons.security_outlined, Icons.security, 'Command'),
-            _buildNavItem(1, Icons.people_outline, Icons.people, 'Directory'),
+            _buildNavItem(1, Icons.dashboard_customize_outlined, Icons.dashboard_customize, 'My Desk'),
             _buildNavItem(2, Icons.chat_bubble_outline, Icons.chat_bubble, 'Messages'),
             _buildNavItem(3, Icons.settings_outlined, Icons.settings, 'System'),
           ],
@@ -71,25 +78,45 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     final isSelected = _currentIndex == index;
     return GestureDetector(
       onTap: () => setState(() => _currentIndex = index),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isSelected ? activeIcon : icon,
-            color: isSelected ? AppTheme.adminPrimary : Colors.white54,
-            size: 26,
-          ),
-          if (isSelected)
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              width: 4,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: AppTheme.adminPrimary,
-                shape: BoxShape.circle,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: isSelected
+            ? BoxDecoration(
+                color: AppTheme.adminPrimary.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(20),
+              )
+            : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? activeIcon : icon,
+              color: isSelected ? AppTheme.adminPrimary : Colors.white54,
+              size: 24,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? AppTheme.adminPrimary : Colors.white38,
+                fontSize: 9,
+                fontWeight:
+                    isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
-        ],
+            if (isSelected)
+              Container(
+                margin: const EdgeInsets.only(top: 2),
+                width: 4,
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: AppTheme.adminPrimary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

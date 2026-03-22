@@ -1,12 +1,16 @@
 class ImageUtils {
   /// Analyzes an image URL and automatically converts Google Drive share links
-  /// to direct downloadable links so they can be rendered by the Image widget.
+  /// to the lh3 CDN format which works in web browsers without CORS errors.
   static String formatImageUrl(String url) {
     if (url.trim().isEmpty) return '';
     final urlStr = url.trim();
 
-    // Check if it's a Google Drive share link like:
-    // https://drive.google.com/file/d/1N7RS_QJJd_aRcVkNS_aaTz6HFenKvzwl/view...
+    // Already in lh3 format — keep as-is
+    if (urlStr.contains('lh3.googleusercontent.com')) {
+      return urlStr;
+    }
+
+    // Google Drive share link: https://drive.google.com/file/d/FILE_ID/view
     if (urlStr.contains('drive.google.com/file/d/')) {
       try {
         final uri = Uri.parse(urlStr);
@@ -14,13 +18,39 @@ class ImageUtils {
         final dIndex = pathSegments.indexOf('d');
         if (dIndex != -1 && pathSegments.length > dIndex + 1) {
           final fileId = pathSegments[dIndex + 1];
-          return 'https://drive.google.com/uc?export=view&id=$fileId';
+          return _driveToLh3(fileId);
         }
-      } catch (_) {
-        // Fallback if parsing fails
-      }
+      } catch (_) {}
+    }
+
+    // Google Drive direct link: https://drive.google.com/uc?export=view&id=FILE_ID
+    if (urlStr.contains('drive.google.com/uc')) {
+      try {
+        final uri = Uri.parse(urlStr);
+        final fileId = uri.queryParameters['id'];
+        if (fileId != null && fileId.isNotEmpty) {
+          return _driveToLh3(fileId);
+        }
+      } catch (_) {}
+    }
+
+    // Google Drive open link: https://drive.google.com/open?id=FILE_ID
+    if (urlStr.contains('drive.google.com/open')) {
+      try {
+        final uri = Uri.parse(urlStr);
+        final fileId = uri.queryParameters['id'];
+        if (fileId != null && fileId.isNotEmpty) {
+          return _driveToLh3(fileId);
+        }
+      } catch (_) {}
     }
 
     return urlStr;
+  }
+
+  /// Converts a Google Drive file ID to Google's lh3 CDN URL.
+  /// This format serves images through Google's CDN with proper CORS headers.
+  static String _driveToLh3(String fileId) {
+    return 'https://lh3.googleusercontent.com/d/$fileId';
   }
 }

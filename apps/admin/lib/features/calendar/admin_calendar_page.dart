@@ -315,13 +315,24 @@ class _AdminCalendarPageState extends State<AdminCalendarPage> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Row(
                     children: [
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          margin: const EdgeInsets.only(right: 12),
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), shape: BoxShape.circle),
+                          child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                        ),
+                      ),
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: AppTheme.adminPrimary.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
                         child: const Icon(Icons.calendar_month, color: AppTheme.adminPrimary, size: 22),
                       ),
                       const SizedBox(width: 12),
-                      Text('ACADEMIC CALENDAR', style: AppTheme.titleLarge),
+                      Expanded(
+                        child: Text('ACADEMIC CALENDAR', style: AppTheme.titleLarge, overflow: TextOverflow.ellipsis),
+                      ),
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

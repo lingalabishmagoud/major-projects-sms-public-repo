@@ -40,7 +40,6 @@ class AuthGate extends ConsumerStatefulWidget {
 }
 
 class _AuthGateState extends ConsumerState<AuthGate> {
-  bool? _isLoggedIn;
 
   @override
   void initState() {
@@ -51,16 +50,17 @@ class _AuthGateState extends ConsumerState<AuthGate> {
   Future<void> _checkSession() async {
     final authService = ref.read(authServiceProvider);
     final loggedIn = await authService.isLoggedIn;
-    if (mounted) setState(() => _isLoggedIn = loggedIn);
+    if (mounted) ref.read(authStateProvider.notifier).state = loggedIn;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoggedIn == null) {
+    final isLoggedIn = ref.watch(authStateProvider);
+    if (isLoggedIn == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    return _isLoggedIn! ? const TeacherShell() : const LoginScreen();
+    return isLoggedIn ? const TeacherShell() : const LoginScreen();
   }
 }

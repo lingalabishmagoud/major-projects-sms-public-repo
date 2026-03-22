@@ -3,14 +3,16 @@ import 'package:shared/shared.dart';
 import 'package:shared/src/config/appwrite_constants.dart';
 import 'package:appwrite/appwrite.dart';
 
-class ApproveStudentAccountPage extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class ApproveStudentAccountPage extends ConsumerStatefulWidget {
   const ApproveStudentAccountPage({super.key});
 
   @override
-  State<ApproveStudentAccountPage> createState() => _ApproveStudentAccountPageState();
+  ConsumerState<ApproveStudentAccountPage> createState() => _ApproveStudentAccountPageState();
 }
 
-class _ApproveStudentAccountPageState extends State<ApproveStudentAccountPage> {
+class _ApproveStudentAccountPageState extends ConsumerState<ApproveStudentAccountPage> {
   List<Map<String, dynamic>> _pendingStudents = [];
   bool _loading = true;
   late final Databases _databases;
@@ -58,6 +60,17 @@ class _ApproveStudentAccountPageState extends State<ApproveStudentAccountPage> {
         documentId: studentId,
         data: {'is_active': true},
       );
+      
+      final user = await ref.read(authServiceProvider).getCurrentUser();
+      ref.read(notificationServiceProvider).sendNotification(
+        userId: studentId,
+        title: 'Account Approved!',
+        message: 'Your student account has been approved by the administration. Welcome aboard!',
+        senderId: user?.$id ?? 'admin',
+        senderName: 'System Admin',
+        type: 'approval',
+      );
+
       _loadPendingStudents();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Student approved!'), backgroundColor: Colors.green));
@@ -103,6 +116,12 @@ class _ApproveStudentAccountPageState extends State<ApproveStudentAccountPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(globalSyncProvider, (previous, next) {
+      if (next != null && next.collectionId == AppwriteConstants.profilesCollection) {
+        _loadPendingStudents();
+      }
+    });
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundDark,
       appBar: AppBar(

@@ -38,6 +38,18 @@ class _CreateAnnouncementPageState extends ConsumerState<CreateAnnouncementPage>
           _contentController.text.trim(), 
           _targetRole
         );
+        
+        final user = await ref.read(authServiceProvider).getCurrentUser();
+        // Send notification
+        ref.read(notificationServiceProvider).sendNotification(
+          userId: 'all_${_targetRole}s',
+          title: 'New Announcement: ${_titleController.text.trim()}',
+          message: _contentController.text.trim(),
+          senderId: user?.$id ?? 'admin',
+          senderName: 'Admin',
+          type: 'announcement',
+        );
+
       } else {
         await ref.read(adminRepositoryProvider).updateAnnouncement(
           widget.existingAnnouncement!['id'],
@@ -55,7 +67,7 @@ class _CreateAnnouncementPageState extends ConsumerState<CreateAnnouncementPage>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: \$e'), backgroundColor: Colors.red),
         );
       }
     } finally {

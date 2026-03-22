@@ -39,7 +39,6 @@ class AuthGate extends ConsumerStatefulWidget {
 }
 
 class _AuthGateState extends ConsumerState<AuthGate> {
-  bool? _isLoggedIn;
 
   @override
   void initState() {
@@ -52,12 +51,10 @@ class _AuthGateState extends ConsumerState<AuthGate> {
   Future<void> _handleVerificationDeepLink() async {
     try {
       final uri = Uri.base;
-      // Check both uri.path and the full URL string - handles hash and path routing
       final fullUrl = uri.toString();
       final isVerifyLink = uri.path.contains('/verify') || fullUrl.contains('/verify');
       
       if (isVerifyLink) {
-        // Query params may be in uri.queryParameters directly for path-based URLs
         final userId = uri.queryParameters['userId'];
         final secret = uri.queryParameters['secret'];
         if (userId != null && secret != null) {
@@ -66,10 +63,8 @@ class _AuthGateState extends ConsumerState<AuthGate> {
             .setProject(AppwriteConstants.projectId);
 
           final account = Account(client);
-          // Confirm the verification natively with Appwrite
           await account.updateVerification(userId: userId, secret: secret);
 
-          // Synchronize this verification status to our DB Profile schema
           final databases = Databases(client);
           try {
             await databases.updateDocument(
@@ -78,9 +73,7 @@ class _AuthGateState extends ConsumerState<AuthGate> {
               documentId: userId,
               data: {'is_email_verified': true},
             );
-          } catch (_) {
-            // Profile may not exist yet if signup was incomplete
-          }
+          } catch (_) {}
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -108,16 +101,17 @@ class _AuthGateState extends ConsumerState<AuthGate> {
   Future<void> _checkSession() async {
     final authService = ref.read(authServiceProvider);
     final loggedIn = await authService.isLoggedIn;
-    if (mounted) setState(() => _isLoggedIn = loggedIn);
+    if (mounted) ref.read(authStateProvider.notifier).state = loggedIn;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoggedIn == null) {
+    final isLoggedIn = ref.watch(authStateProvider);
+    if (isLoggedIn == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    return _isLoggedIn! ? const StudentShell() : const LoginScreen();
+    return isLoggedIn ? const StudentShell() : const LoginScreen();
   }
 }

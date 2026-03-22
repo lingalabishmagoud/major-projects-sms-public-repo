@@ -6,15 +6,23 @@ import '../chat/chat_page.dart';
 import '../mydesk/my_desk_page.dart';
 import '../profile/student_profile_page.dart';
 
+/// Global key so that the dashboard header's profile icon can switch
+/// to the Profile tab without pushing a duplicate page.
+final GlobalKey<StudentShellState> studentShellKey = GlobalKey<StudentShellState>();
+
 class StudentShell extends ConsumerStatefulWidget {
-  const StudentShell({super.key});
+  const StudentShell({super.key}) : super();
 
   @override
-  ConsumerState<StudentShell> createState() => _StudentShellState();
+  StudentShellState createState() => StudentShellState();
 }
 
-class _StudentShellState extends ConsumerState<StudentShell> {
+class StudentShellState extends ConsumerState<StudentShell> {
   int _currentIndex = 0;
+
+  void switchToTab(int index) {
+    setState(() => _currentIndex = index);
+  }
 
   final List<Widget> _pages = const [
     StudentDashboard(),
@@ -25,6 +33,12 @@ class _StudentShellState extends ConsumerState<StudentShell> {
 
   @override
   Widget build(BuildContext context) {
+    final systemConfig = ref.watch(systemConfigProvider);
+
+    if (systemConfig.maintenanceMode) {
+      return _buildMaintenanceScreen();
+    }
+
     return Stack(
       children: [
         const GradientBackground(child: SizedBox.expand()),
@@ -39,9 +53,40 @@ class _StudentShellState extends ConsumerState<StudentShell> {
               ),
             ],
           ),
-          extendBody: true, // Important for floating nav bar
+          extendBody: true,
         ),
       ],
+    );
+  }
+
+  Widget _buildMaintenanceScreen() {
+    return const Scaffold(
+      body: GradientBackground(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.engineering_rounded, color: Colors.redAccent, size: 80),
+              SizedBox(height: 24),
+              Text(
+                'SYSTEM UNDER MAINTENANCE',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Admin has locked the portal for upgrades.\nPlease try again later.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 16),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

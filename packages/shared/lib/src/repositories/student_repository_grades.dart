@@ -6,35 +6,46 @@ import 'package:shared/src/models/grade_entry.dart';
 extension StudentRepositoryGrades on StudentRepository {
   Future<List<GradeEntry>> getGrades(String userId) async {
     try {
-      final databases = Databases(Client()
-          .setEndpoint(AppwriteConstants.endpoint)
-          .setProject(AppwriteConstants.projectId));
-
       // Find the student record
+      String studentId = userId; // Default fallback to auth ID like the teacher app does!
       final studentResp = await databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.studentsCollection,
         queries: [Query.equal('profile_id', userId), Query.limit(1)],
       );
 
-      if (studentResp.documents.isEmpty) return [];
+      if (studentResp.documents.isNotEmpty) {
+        studentId = studentResp.documents.first.$id;
+      }
+      
+      // We will actually search for BOTH the resolved doc ID and the raw profile ID 
+      // because seeded mock students don't have separate student docs and use raw profile IDs!
+      final List<String> searchIds = [userId];
+      if (studentId != userId) searchIds.add(studentId);
 
-      final studentId = studentResp.documents.first.$id;
-
-      // Fetch only published grades
+      // Fetch grades without complex queries that require custom indexes
       final response = await databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.gradesCollection,
         queries: [
-          Query.equal('student_id', studentId),
-          Query.equal('status', 'published'),
-          Query.orderDesc(r'$createdAt'),
-          Query.limit(100),
+          Query.equal('student_id', searchIds),
+          Query.limit(500),
         ],
       );
 
+      if (response.documents.isEmpty) {
+        return [];
+      }
+      final publishedDocs = response.documents.where((d) => 
+          d.data['status'] == 'published' || d.data['status'] == 'verified'
+      ).toList();
+      if (publishedDocs.isEmpty) {
+        return [];
+      }
+      publishedDocs.sort((a, b) => b.$createdAt.compareTo(a.$createdAt));
+
       final List<GradeEntry> entries = [];
-      for (final doc in response.documents) {
+      for (final doc in publishedDocs) {
         final data = doc.data;
         String subjectName = data['subject_id']?.toString() ?? 'Unknown Subject';
 
@@ -60,13 +71,14 @@ extension StudentRepositoryGrades on StudentRepository {
           maxScore: double.tryParse(data['max_score'].toString()) ?? 100.0,
           examType: data['exam_type']?.toString() ?? 'Exam',
           examTypeKey: data['exam_type_key']?.toString(),
+          credits: int.tryParse(data['credits']?.toString() ?? '') ?? 3,
           feedback: data['feedback']?.toString() ?? '',
           componentsJson: data['components_json']?.toString(),
         ));
       }
       return entries;
     } catch (e) {
-      return [];
+      throw 'Failed to fetch grades: $e';
     }
   }
 }

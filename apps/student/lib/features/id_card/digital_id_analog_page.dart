@@ -39,7 +39,22 @@ class _DigitalIdAnalogPageState extends State<DigitalIdAnalogPage> {
         queries: [Query.equal('user_id', user.$id), Query.limit(1)],
       );
       if (res.documents.isNotEmpty && mounted) {
-        setState(() { _profile = res.documents.first.data..['\$id'] = res.documents.first.$id; _isLoading = false; });
+        final data = res.documents.first.data;
+        final mergedProfile = Map<String, dynamic>.from(data)..['\$id'] = res.documents.first.$id;
+        try {
+          final classId = data['class_id'];
+          if (classId != null && classId.toString().isNotEmpty) {
+            final classRes = await _db.getDocument(
+              databaseId: AppwriteConstants.databaseId,
+              collectionId: AppwriteConstants.classesCollection,
+              documentId: classId,
+            );
+            mergedProfile['branch'] = classRes.data['branch'] ?? '';
+            mergedProfile['year'] = classRes.data['year'];
+            mergedProfile['semester'] = classRes.data['semester'];
+          }
+        } catch (_) {}
+        setState(() { _profile = mergedProfile; _isLoading = false; });
       } else {
         if (mounted) setState(() => _isLoading = false);
       }

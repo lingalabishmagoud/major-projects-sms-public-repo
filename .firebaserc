@@ -1,0 +1,20 @@
+{
+  "projects": {
+    "default": "student-mgmt-online"
+  },
+  "targets": {
+    "student-mgmt-online": {
+      "hosting": {
+        "admin": [
+          "sms-admin-app"
+        ],
+        "student": [
+          "sms-student-app"
+        ],
+        "teacher": [
+          "sms-teacher-app"
+        ]
+      }
+    }
+  }
+}

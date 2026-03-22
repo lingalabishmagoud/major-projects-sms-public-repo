@@ -77,8 +77,8 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
     final nameController = TextEditingController(text: student['full_name'] ?? '');
     final rollController = TextEditingController(text: student['roll_number'] ?? '');
     int? selectedYear = student['year'] is int ? student['year'] : null;
+    int? selectedSemester = student['semester'] is int ? student['semester'] : null;
     String? selectedBranch = student['branch'];
-    String? selectedHodBranch = student['hod_branch'];
     final branches = ['CSE', 'DS', 'CS', 'AIML'];
 
     await showDialog(
@@ -115,14 +115,14 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
                   onChanged: (v) => setDs(() => selectedBranch = v),
                 ),
                 const SizedBox(height: 12),
-                _dialogDropdown<String>(
-                  value: selectedHodBranch,
-                  hint: 'HOD Branch (optional)',
-                  items: branches.map((b) => DropdownMenuItem(
-                    value: b,
-                    child: Text(b, style: const TextStyle(color: Colors.white)),
+                _dialogDropdown<int>(
+                  value: selectedSemester,
+                  hint: 'Semester',
+                  items: [1, 2].map((s) => DropdownMenuItem(
+                    value: s,
+                    child: Text('Semester $s', style: const TextStyle(color: Colors.white)),
                   )).toList(),
-                  onChanged: (v) => setDs(() => selectedHodBranch = v),
+                  onChanged: (v) => setDs(() => selectedSemester = v),
                 ),
               ],
             ),
@@ -142,7 +142,7 @@ class _ManageStudentsPageState extends State<ManageStudentsPage> {
                       'roll_number': rollController.text.trim(),
                       if (selectedYear != null) 'year': selectedYear,
                       if (selectedBranch != null) 'branch': selectedBranch,
-                      if (selectedHodBranch != null) 'hod_branch': selectedHodBranch,
+                      if (selectedSemester != null) 'semester': selectedSemester,
                     },
                   );
                   Navigator.pop(ctx);

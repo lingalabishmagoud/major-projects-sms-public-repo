@@ -50,6 +50,7 @@ extension TeacherRepositoryTimetable on TeacherRepository {
 
         // Fetch subject name
         String subjectName = 'Unknown Subject';
+        bool subjectExists = false;
         try {
           final subject = await databases.getDocument(
             databaseId: AppwriteConstants.databaseId,
@@ -57,7 +58,10 @@ extension TeacherRepositoryTimetable on TeacherRepository {
             documentId: data['subject_id'],
           );
           subjectName = subject.data['name'] ?? subjectName;
+          subjectExists = true;
         } catch (_) {}
+
+        if (!subjectExists) continue;
 
         // Fetch class name (in teacher timetable, we show class instead of teacher)
         String className = 'Unknown Class';

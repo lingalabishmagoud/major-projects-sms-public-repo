@@ -15,6 +15,7 @@ import '../quiz/quiz_page.dart';
 import '../grades/upload_grades_page.dart';
 import '../calendar/academic_calendar_page.dart';
 import '../assignments/manage_assignments_page.dart';
+import '../profile/teacher_profile_page.dart';
 import '../campus_voice/campus_voice_staff_page.dart';
 import '../analytics/class_analytics_page.dart';
 import '../leaves/staff_leave_page.dart';
@@ -22,6 +23,26 @@ import 'package:shared/src/repositories/teacher_repository_timetable.dart';
 import 'package:shared/src/models/timetable_entry.dart';
 import '../library/teacher_library_page.dart';
 import '../classes/student_list_page.dart';
+import '../shell/teacher_shell.dart';
+
+final dashboardProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final user = await ref.watch(authServiceProvider).getCurrentUser();
+  if (user == null) return null;
+  final client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+  final db = Databases(client);
+  try {
+    final res = await db.getDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.profilesCollection,
+      documentId: user.$id,
+    );
+    return res.data;
+  } catch (e) {
+    return null;
+  }
+});
 
 class TeacherDashboard extends ConsumerStatefulWidget {
   const TeacherDashboard({super.key});
@@ -51,8 +72,8 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
 
   Future<void> _loadNextClass() async {
     try {
-      final account = Account(_client);
-      final user = await account.get();
+      final user = await ref.read(authServiceProvider).getCurrentUser();
+      if (user == null) return;
       final repo = ref.read(teacherRepositoryProvider);
       final entries = await repo.getTimetable(user.$id);
         
@@ -89,10 +110,23 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
     final realtime = Realtime(_client);
     _subscription = realtime.subscribe([
       'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.announcementsCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.classSchedulesCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.profilesCollection}.documents',
     ]);
     
     _subscription?.stream.listen((event) {
-      if (mounted) _loadAnnouncements();
+      if (!mounted) return;
+      final channels = event.channels.join(',');
+      
+      if (channels.contains(AppwriteConstants.announcementsCollection)) {
+        _loadAnnouncements();
+      }
+      if (channels.contains(AppwriteConstants.classSchedulesCollection)) {
+        _loadNextClass();
+      }
+      if (channels.contains(AppwriteConstants.profilesCollection)) {
+        ref.invalidate(dashboardProfileProvider);
+      }
     });
   }
 
@@ -132,7 +166,10 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
   Widget build(BuildContext context) {
     final userAsync = ref.watch(currentUserProvider);
     final user = userAsync.value;
-    final fullName = user?.name ?? 'Teacher';
+    final profileAsync = ref.watch(dashboardProfileProvider);
+    final fullName = profileAsync.value?['full_name'] ?? user?.name ?? 'Teacher';
+    final avatarUrl = profileAsync.value?['avatar_url'] ?? '';
+
     final now = DateTime.now();
     final dayNames = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
     final monthNames = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
@@ -145,10 +182,8 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(fullName, dateLabel),
+            _buildHeader(fullName, dateLabel, avatarUrl),
             const SizedBox(height: 24),
-            _buildSearchBar(),
-            const SizedBox(height: 16),
             _buildScanAttendanceButton(),
             const SizedBox(height: 24),
             
@@ -179,81 +214,88 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
 
   // --- Widgets ---
 
-  Widget _buildHeader(String name, String dateLabel) {
+  Widget _buildHeader(String name, String dateLabel, String avatarUrl) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dateLabel,
+                style: AppTheme.labelSmall.copyWith(
+                  color: AppTheme.teacherSecondary.withOpacity(0.9),
+                  letterSpacing: 1.2,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              RichText(
+                text: TextSpan(
+                  style: AppTheme.displayLarge.copyWith(height: 1.1),
+                  children: [
+                    const TextSpan(text: 'HI, '),
+                    TextSpan(
+                      text: '${name.toUpperCase()}!\n', 
+                      style: const TextStyle(color: AppTheme.teacherSecondary),
+                    ),
+                    const TextSpan(text: 'READY TO TEACH?'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Row(
           children: [
-            Text(
-              dateLabel,
-              style: AppTheme.labelSmall.copyWith(
-                color: AppTheme.teacherSecondary.withOpacity(0.9),
-                letterSpacing: 1.2,
+            SpringButton(
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (c) => NotificationCenterPage(
+                  appName: 'Faculty Portal',
+                  primaryColor: AppTheme.teacherPrimary,
+                  userRole: 'teacher',
+                )));
+              },
+              child: GlassContainer(
+                padding: const EdgeInsets.all(12),
+                borderRadius: BorderRadius.circular(16),
+                child: const Icon(Icons.notifications_active, color: AppTheme.teacherPrimary),
               ),
             ),
-            const SizedBox(height: 4),
-            RichText(
-              text: TextSpan(
-                style: AppTheme.displayLarge.copyWith(height: 1.1),
-                children: [
-                  const TextSpan(text: 'HI, '),
-                  TextSpan(
-                    text: '${name.toUpperCase()}!\n', 
-                    style: const TextStyle(color: AppTheme.teacherSecondary),
-                  ),
-                  const TextSpan(text: 'READY TO TEACH?'),
-                ],
+            const SizedBox(width: 10),
+            SpringButton(
+              onTap: () {
+                // Switch to Profile tab (index 3) in the shell
+                teacherShellKey.currentState?.switchToTab(3);
+              }, 
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTheme.teacherPrimary, width: 2),
+                ),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppTheme.teacherPrimary,
+                  backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+                  child: avatarUrl.isEmpty
+                      ? Text(
+                          name.isNotEmpty ? name[0].toUpperCase() : 'T',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                        )
+                      : null,
+                ),
               ),
             ),
           ],
-        ),
-        SpringButton(
-          onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (c) => const ProfilePage(
-               appName: 'Faculty Portal',
-               primaryColor: AppTheme.teacherPrimary,
-               gradient: AppTheme.teacherGradient,
-            )));
-          }, 
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.teacherPrimary, width: 2),
-            ),
-            child: CircleAvatar(
-              radius: 24,
-              backgroundColor: AppTheme.teacherPrimary,
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : 'T',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
-              ),
-            ),
-          ),
         ),
       ],
     );
   }
 
-  Widget _buildSearchBar() {
-    return GlassContainer(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      borderRadius: BorderRadius.circular(30),
-      opacity: 0.1,
-      child: Row(
-        children: [
-          Icon(Icons.search, color: Colors.white.withOpacity(0.5)),
-          const SizedBox(width: 12),
-          Text(
-            'Search for classes, students, tasks...',
-            style: AppTheme.bodyMedium.copyWith(color: Colors.white38),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Widget _buildScanAttendanceButton() {
     return SpringButton(
@@ -431,7 +473,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
           children: [
              Expanded(child: _buildGridItem('Grading', Icons.grade, Colors.amber, () => _navigateTo(const UploadGradesPage()))),
              const SizedBox(width: 16),
-             Expanded(child: _buildGridItem('Analytics', Icons.analytics, Colors.deepPurpleAccent, () => _navigateTo(const ClassAnalyticsPage()))),
+             Expanded(child: _buildGridItem('Attendance Analytics', Icons.analytics, Colors.deepPurpleAccent, () => _navigateTo(const ClassAnalyticsPage()))),
           ],
         ),
         const SizedBox(height: 16),
@@ -465,7 +507,11 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
               ),
               child: Icon(icon, color: color, size: 24),
             ),
-            Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+            ),
           ],
         ),
       ),

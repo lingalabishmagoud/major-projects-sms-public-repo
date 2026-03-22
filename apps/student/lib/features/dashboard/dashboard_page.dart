@@ -11,18 +11,23 @@ import '../subjects/subjects_page.dart';
 import '../quiz/quiz_page.dart';
 import '../learning/study_material_page.dart';
 import '../grades/grades_analog_page.dart'; 
+import '../grades/grades_page.dart';
 // Actually we need Grade/Attendance page. The user said "Attendence tab so student see his attendence percentage".
 // We can link to AttendanceAnalogPage.
 import '../attendance/attendance_analog_page.dart'; 
 import '../id_card/digital_id_analog_page.dart'; // Removed from dashboard layout but keeping import just in case
 import '../exams/exams_analog_page.dart'; // Use logic for Results or separate
-import '../results/results_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../calendar/academic_calendar_page.dart';
 import '../placements/placement_page.dart';
 import '../clubs/clubs_page.dart';
 import '../campus_voice/campus_voice_page.dart';
 import '../attendance/student_qr_scan_page.dart';
 import '../leaves/student_leave_page.dart';
+import '../assignments/assignments_page.dart';
+import '../profile/student_profile_page.dart';
+import '../shell/student_shell.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../shared/mascot_loader.dart';
 
@@ -33,6 +38,27 @@ final dashboardAttendanceProvider = FutureProvider<double>((ref) async {
   if (records.isEmpty) return 0.0;
   final present = records.where((r) => r['status'] == 'present').length;
   return present / records.length;
+});
+
+final dashboardProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final user = await ref.watch(authServiceProvider).getCurrentUser();
+  if (user == null) return null;
+  
+  final client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+  final db = Databases(client);
+  
+  try {
+    final res = await db.getDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.profilesCollection,
+      documentId: user.$id,
+    );
+    return res.data;
+  } catch (e) {
+    return null;
+  }
 });
 
 class StudentDashboard extends ConsumerStatefulWidget {
@@ -47,6 +73,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
   bool _isLoadingAnnouncements = true;
   RealtimeSubscription? _subscription;
   late final Client _client;
+  Map<String, dynamic>? _dynamicBanner;
 
   @override
   void initState() {
@@ -55,6 +82,7 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         .setEndpoint(AppwriteConstants.endpoint)
         .setProject(AppwriteConstants.projectId);
     _loadAnnouncements();
+    _loadBanner();
     _setupRealtimeSubscription();
   }
 
@@ -62,10 +90,27 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
     final realtime = Realtime(_client);
     _subscription = realtime.subscribe([
       'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.announcementsCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.attendanceCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.adminBannersCollection}.documents',
+      'databases.${AppwriteConstants.databaseId}.collections.${AppwriteConstants.profilesCollection}.documents',
     ]);
     
     _subscription?.stream.listen((event) {
-      if (mounted) _loadAnnouncements();
+      if (!mounted) return;
+      final channels = event.channels.join(',');
+      
+      if (channels.contains(AppwriteConstants.announcementsCollection)) {
+        _loadAnnouncements();
+      }
+      if (channels.contains(AppwriteConstants.adminBannersCollection)) {
+        _loadBanner();
+      }
+      if (channels.contains(AppwriteConstants.attendanceCollection)) {
+        ref.invalidate(dashboardAttendanceProvider);
+      }
+      if (channels.contains(AppwriteConstants.profilesCollection)) {
+        ref.invalidate(dashboardProfileProvider);
+      }
     });
   }
 
@@ -73,6 +118,14 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
   void dispose() {
     _subscription?.close();
     super.dispose();
+  }
+
+  Future<void> _loadBanner() async {
+    try {
+      final svc = ref.read(adminBannerServiceProvider);
+      final banner = await svc.getActiveBanner();
+      if (mounted) setState(() => _dynamicBanner = banner);
+    } catch (_) {}
   }
 
   Future<void> _loadAnnouncements() async {
@@ -104,7 +157,10 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(currentUserProvider);
-    final fullName = userAsync.valueOrNull?.name ?? 'Student';
+    final profileAsync = ref.watch(dashboardProfileProvider);
+    final fullName = profileAsync.value?['full_name'] ?? userAsync.valueOrNull?.name ?? 'Student';
+    final avatarUrl = profileAsync.value?['avatar_url'] ?? '';
+
     final now = DateTime.now();
     final dayNames = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
     final monthNames = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
@@ -119,10 +175,8 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(fullName, dateLabel),
+            _buildHeader(fullName, dateLabel, avatarUrl),
             const SizedBox(height: 24),
-            _buildSearchBar(),
-            const SizedBox(height: 16),
             _buildScanAttendanceButton(),
             const SizedBox(height: 24),
             
@@ -138,8 +192,9 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
             _buildActionGrid(),
             const SizedBox(height: 24),
 
-            // 4. Results (Big)
-            _buildResultsCard(),
+            // 4. Dynamic Banner (Replaces Results)
+            if (_dynamicBanner != null) _buildDynamicBanner(),
+            if (_dynamicBanner != null) const SizedBox(height: 24),
             const SizedBox(height: 24),
 
             // 5. Leave Management
@@ -153,81 +208,87 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
 
   // --- Widgets ---
 
-  Widget _buildHeader(String fullName, String dateLabel) {
+  Widget _buildHeader(String fullName, String dateLabel, String avatarUrl) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dateLabel,
+                style: AppTheme.labelSmall.copyWith(
+                  color: AppTheme.neonCyan.withOpacity(0.7),
+                  letterSpacing: 1.2,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              RichText(
+                text: TextSpan(
+                  style: AppTheme.displayLarge.copyWith(height: 1.1),
+                  children: [
+                    const TextSpan(text: 'HI, '),
+                    TextSpan(
+                      text: '${fullName.toUpperCase()}!\n', 
+                      style: const TextStyle(color: AppTheme.neonCyan),
+                    ),
+                    const TextSpan(text: 'READY CONQUER?'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Row(
           children: [
-            Text(
-              dateLabel,
-              style: AppTheme.labelSmall.copyWith(
-                color: AppTheme.neonCyan.withOpacity(0.7),
-                letterSpacing: 1.2,
+            SpringButton(
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (c) => NotificationCenterPage(
+                  appName: 'Student Portal',
+                  primaryColor: AppTheme.neonCyan,
+                  userRole: 'student',
+                )));
+              },
+              child: GlassContainer(
+                padding: const EdgeInsets.all(12),
+                borderRadius: BorderRadius.circular(16),
+                child: const Icon(Icons.notifications_active, color: AppTheme.neonCyan),
               ),
             ),
-            const SizedBox(height: 4),
-            RichText(
-              text: TextSpan(
-                style: AppTheme.displayLarge.copyWith(height: 1.1),
-                children: [
-                  const TextSpan(text: 'HI, '),
-                  TextSpan(
-                    text: '${fullName.toUpperCase()}!\n', 
-                    style: TextStyle(color: AppTheme.neonCyan),
-                  ),
-                  const TextSpan(text: 'READY CONQUER?'),
-                ],
+            const SizedBox(width: 10),
+            SpringButton(
+              onTap: () {
+                // Switch to Profile tab (index 3) in the shell instead of pushing a duplicate page
+                studentShellKey.currentState?.switchToTab(3);
+              },
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTheme.neonCyan, width: 2),
+                ),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppTheme.neonCyan,
+                  backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+                  child: avatarUrl.isEmpty
+                      ? Text(
+                          fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S',
+                          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),
+                        )
+                      : null,
+                ),
               ),
             ),
           ],
-        ),
-        SpringButton(
-          onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (c) => const ProfilePage(
-              appName: 'Student Portal',
-              primaryColor: AppTheme.studentPrimary,
-              gradient: AppTheme.studentGradient,
-            )));
-          },
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.neonPink, width: 2),
-            ),
-            child: CircleAvatar(
-              radius: 24,
-              backgroundColor: AppTheme.studentPrimary,
-              child: Text(
-                fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
-              ),
-            ),
-          ),
         ),
       ],
     );
   }
 
-  Widget _buildSearchBar() {
-    return GlassContainer(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      borderRadius: BorderRadius.circular(30),
-      opacity: 0.05,
-      child: Row(
-        children: [
-          Icon(Icons.search, color: Colors.white.withOpacity(0.5)),
-          const SizedBox(width: 12),
-          Text(
-            'Search for subjects, teachers...',
-            style: AppTheme.bodyMedium.copyWith(color: Colors.white38),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildScanAttendanceButton() {
     return SpringButton(
@@ -403,6 +464,14 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
           ],
         ),
         const SizedBox(height: 16),
+        Row(
+          children: [
+             Expanded(child: _buildGridItem('Assignments', Icons.assignment, Colors.teal, () => _navigateTo(const AssignmentsPage()))),
+             const SizedBox(width: 16),
+             Expanded(child: _buildGridItem('Grades', Icons.grade, Colors.purpleAccent, () => _navigateTo(const GradesPage()))),
+          ],
+        ),
+        const SizedBox(height: 16),
         SpringButton(
           onTap: () => _navigateTo(const CampusVoicePage()),
           child: GlassContainer(
@@ -461,16 +530,38 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
     );
   }
 
-  Widget _buildResultsCard() {
+  Widget _buildDynamicBanner() {
+    final heading = _dynamicBanner!['heading'] ?? 'Announcement';
+    final tagline = _dynamicBanner!['tagline'] ?? '';
+    final url = _dynamicBanner!['url'] ?? '';
+    final linkText = _dynamicBanner!['link_text'] ?? 'Click Here';
+    
+    Color bgColor = const Color(0xFF0D47A1);
+    Color fgColor = Colors.white;
+    
+    try {
+      final bgStr = _dynamicBanner!['bg_color'] ?? '';
+      if (bgStr.isNotEmpty) bgColor = Color(int.parse(bgStr.replaceFirst('#', '0xFF')));
+      final fgStr = _dynamicBanner!['font_color'] ?? '';
+      if (fgStr.isNotEmpty) fgColor = Color(int.parse(fgStr.replaceFirst('#', '0xFF')));
+    } catch (_) {}
+
     return SpringButton(
-      onTap: () => _navigateTo(const ResultsPage()),
+      onTap: () async {
+        if (url.isNotEmpty) {
+          final uri = Uri.parse(url);
+          if (await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          }
+        }
+      },
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Colors.deepPurple, Colors.indigo]),
+          color: bgColor,
           borderRadius: BorderRadius.circular(30),
-          boxShadow: const [BoxShadow(color: Colors.deepPurple, blurRadius: 15, offset: Offset(0, 5))],
+          boxShadow: [BoxShadow(color: bgColor.withOpacity(0.5), blurRadius: 15, offset: const Offset(0, 5))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,24 +569,26 @@ class _StudentDashboardState extends ConsumerState<StudentDashboard> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('RESULTS DECLARED', style: AppTheme.labelSmall.copyWith(color: Colors.white70)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: AppTheme.neonGreen, borderRadius: BorderRadius.circular(12)),
-                  child: const Text('NEW', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 10)),
+                  decoration: BoxDecoration(color: fgColor.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
+                  child: Text('NEW', style: TextStyle(color: fgColor, fontWeight: FontWeight.bold, fontSize: 10)),
                 ),
+                Icon(Icons.campaign_rounded, color: fgColor.withOpacity(0.5), size: 24),
               ],
             ),
             const SizedBox(height: 16),
-            Text('Semester 3 Results Out!', style: AppTheme.displayLarge.copyWith(fontSize: 24)),
-            const SizedBox(height: 8),
-            const Text('Check your SGPA and detailed marksheet now.', style: TextStyle(color: Colors.white70)),
+            Text(heading, style: TextStyle(color: fgColor, fontSize: 24, fontWeight: FontWeight.bold)),
+            if (tagline.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(tagline, style: TextStyle(color: fgColor.withOpacity(0.8))),
+            ],
             const SizedBox(height: 20),
             Row(
               children: [
-                const Text('View Report', style: TextStyle(color: AppTheme.neonCyan, fontWeight: FontWeight.bold)),
+                Text(linkText, style: TextStyle(color: fgColor, fontWeight: FontWeight.bold)),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, size: 16, color: AppTheme.neonCyan),
+                Icon(Icons.arrow_forward, size: 16, color: fgColor),
               ],
             ),
           ],

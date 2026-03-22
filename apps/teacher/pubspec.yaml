@@ -32,6 +32,7 @@ dependencies:
     sdk: flutter
   shared:
     path: ../../packages/shared
+  appwrite: ^22.0.0
   flutter_riverpod: ^2.6.1
 
 
@@ -47,7 +48,7 @@ dependencies:
   url_launcher: ^6.3.2
   table_calendar: ^3.1.3
   image_picker: ^1.2.1
-  flutter_local_notifications: 17.0.0
+  flutter_local_notifications: ^17.1.2
   timezone: 0.9.0
   path_provider: 2.1.5
   shared_preferences: 2.5.4
@@ -63,6 +64,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -184,10 +184,10 @@ class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
           const GradientBackground(child: SizedBox.expand()),
           SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               child: GlassContainer(
                 opacity: 0.1,
-                padding: const EdgeInsets.all(28),
+                padding: const EdgeInsets.all(20),
                 borderRadius: BorderRadius.circular(30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -312,8 +312,9 @@ class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
 
                     const SizedBox(height: 20),
                     // Login link
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('Already have an ID?', style: AppTheme.bodyMedium.copyWith(color: Colors.white54)),
                         TextButton(
@@ -348,13 +349,16 @@ class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [BoxShadow(color: AppTheme.neonCyan.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 4))],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-          ],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            ],
+          ),
         ),
       ),
     );

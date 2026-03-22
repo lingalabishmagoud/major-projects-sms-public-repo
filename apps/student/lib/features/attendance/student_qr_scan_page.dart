@@ -137,22 +137,45 @@ class _StudentQrScanPageState extends State<StudentQrScanPage> {
         return;
       }
 
-      // 5. Check student hasn't already submitted for this session
+      // 5. Check student hasn't already submitted for this class today!
+      final today = DateTime.now().toIso8601String().split('T')[0];
+      final sessionSubjectId = sessionData['subject_id'] ?? '';
+      
       final existing = await _databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.attendanceCollection,
         queries: [
-          Query.equal('session_id', sessionId),
+          Query.equal('class_id', sessionClassId!),
+          Query.equal('subject_id', sessionSubjectId),
+          Query.equal('date', today),
           Query.equal('student_id', _studentId!),
           Query.limit(1),
         ],
       );
+
       if (existing.documents.isNotEmpty) {
-        _showResult(true, 'Attendance already marked for this session!');
-        return;
+        final existingDoc = existing.documents.first;
+        if (existingDoc.data['status'] == 'present') {
+           _showResult(true, 'Attendance already marked for this class today!');
+           return;
+        } else {
+           // Update absent to present
+           await _databases.updateDocument(
+             databaseId: AppwriteConstants.databaseId,
+             collectionId: AppwriteConstants.attendanceCollection,
+             documentId: existingDoc.$id,
+             data: {
+               'status': 'present',
+               'manual': false,
+               'session_id': sessionId,
+             },
+           );
+           _showResult(true, '✅ Attendance updated successfully!');
+           return;
+        }
       }
 
-      // 6. Submit attendance
+      // 6. Submit attendance new record
       await _databases.createDocument(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.attendanceCollection,
@@ -160,10 +183,11 @@ class _StudentQrScanPageState extends State<StudentQrScanPage> {
         data: {
           'session_id': sessionId,
           'student_id': _studentId!,
-          'class_id': sessionClassId!,
-          'subject_id': sessionData['subject_id'] ?? '',
+          'class_id': sessionClassId,
+          'subject_id': sessionSubjectId,
           'status': 'present',
           'manual': false,
+          'date': today,
         },
       );
 

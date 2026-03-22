@@ -145,9 +145,21 @@ class _QuizPageState extends State<QuizPage> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 24, 24, 16),
                   child: Row(
                     children: [
+                      SpringButton(
+                        onTap: () => Navigator.maybePop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Text('MY QUIZZES', style: AppTheme.labelSmall.copyWith(color: AppTheme.teacherSecondary, letterSpacing: 2)),
                       const Spacer(),
                       SpringButton(onTap: _loadQuizzes, child: const Icon(Icons.refresh, color: Colors.white54)),

@@ -30,20 +30,19 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
   final List<String> _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   final List<String> _dayLabels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-  Databases get _databases => Databases(Client()
-      .setEndpoint(AppwriteConstants.endpoint)
-      .setProject(AppwriteConstants.projectId));
-  
-  Client get _client => Client()
-      .setEndpoint(AppwriteConstants.endpoint)
-      .setProject(AppwriteConstants.projectId);
+  late final Client _client;
+  late final Databases _databases;
 
   @override
   void initState() {
     super.initState();
+    _client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+    _databases = Databases(_client);
     _tabController = TabController(length: 3, vsync: this);
     _loadEnrolledStudents();
-    _loadAssignedSubjects();
+    _fetchClassDetails();
     _loadSchedule();
     _setupScheduleSubscription();
   }
@@ -66,13 +65,31 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
   }
 
   // --- STudents ---
+  Map<String, dynamic>? _classDetails;
+  
+  Future<void> _fetchClassDetails() async {
+    try {
+      final doc = await _databases.getDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.classesCollection,
+        documentId: widget.classId,
+      );
+      if (mounted) {
+        setState(() => _classDetails = doc.data);
+        _loadAssignedSubjects();
+      }
+    } catch (_) {
+      if (mounted) _loadAssignedSubjects();
+    }
+  }
+
   Future<void> _loadEnrolledStudents() async {
     setState(() => _isLoadingStudents = true);
     try {
       final response = await _databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.profilesCollection,
-        queries: [Query.equal('role', 'student'), Query.equal('class_id', widget.classId), Query.limit(100)],
+        queries: [Query.equal('role', 'student'), Query.equal('is_active', true), Query.equal('class_id', widget.classId), Query.limit(100)],
       );
       if (mounted) {
         setState(() {
@@ -195,39 +212,45 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
     await _loadAllTeachers();
     try {
       final response = await _databases.listDocuments(
-        databaseId: AppwriteConstants.databaseId, collectionId: AppwriteConstants.classSubjectsCollection, queries: [Query.equal('class_id', widget.classId), Query.limit(100)],
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.classSubjectsCollection,
+        queries: [Query.equal('class_id', widget.classId), Query.limit(200)],
       );
-      List<Map<String, dynamic>> temp = [];
-      for (var doc in response.documents) {
-        final subId = doc.data['subject_id'];
-        final teacherId = doc.data['teacher_id'];
-        String subName = 'Unknown';
-        String subCode = '';
-        try {
-          final subDoc = await _databases.getDocument(databaseId: AppwriteConstants.databaseId, collectionId: AppwriteConstants.subjectsCollection, documentId: subId);
-          subName = subDoc.data['name'] ?? 'Unknown';
-          subCode = subDoc.data['code'] ?? '';
-        } catch (_) {}
-
-        String tName = 'Not Assigned';
-        if (teacherId != null && teacherId != '') {
-          final tMatch = _allTeachers.where((t) => t['id'] == teacherId);
-          if (tMatch.isNotEmpty) tName = tMatch.first['name'];
-        }
-
-        temp.add({
-          'class_subject_id': doc.$id, 
-          'subject_id': subId, 
-          'name': subName, 
-          'code': subCode, 
-          'teacher_id': teacherId ?? '',
-          'teacher_name': tName
-        });
-      }
-      if (mounted) setState(() { _assignedSubjects = temp; _isLoadingSubjects = false; });
+      _processSubjects(response.documents);
     } catch (e) {
       if (mounted) setState(() => _isLoadingSubjects = false);
     }
+  }
+
+  Future<void> _processSubjects(List<dynamic> documents) async {
+    List<Map<String, dynamic>> temp = [];
+    for (var doc in documents) {
+      final subId = doc.data['subject_id'];
+      final teacherId = doc.data['teacher_id'];
+      String subName = 'Unknown';
+      String subCode = '';
+      try {
+        final subDoc = await _databases.getDocument(databaseId: AppwriteConstants.databaseId, collectionId: AppwriteConstants.subjectsCollection, documentId: subId);
+        subName = subDoc.data['name'] ?? 'Unknown';
+        subCode = subDoc.data['code'] ?? '';
+      } catch (_) {}
+
+      String tName = 'Not Assigned';
+      if (teacherId != null && teacherId != '') {
+        final tMatch = _allTeachers.where((t) => t['id'] == teacherId);
+        if (tMatch.isNotEmpty) tName = tMatch.first['name'];
+      }
+
+      temp.add({
+        'class_subject_id': doc.$id, 
+        'subject_id': subId, 
+        'name': subName, 
+        'code': subCode, 
+        'teacher_id': teacherId ?? '',
+        'teacher_name': tName
+      });
+    }
+    if (mounted) setState(() { _assignedSubjects = temp; _isLoadingSubjects = false; });
   }
 
   Future<void> _openEditSubjectModal(Map<String, dynamic> subject) async {
@@ -353,78 +376,309 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
 
   Future<void> _openAddSubjectModal() async {
     await _loadAllTeachers();
-    
-    List<Map<String, dynamic>> allSubjects = [];
+
+    // Get class year, semester, branch
+    final branch = _classDetails?['branch'] ?? '';
+    final year = _classDetails?['year'];
+    final semester = _classDetails?['semester'];
+
+    if (branch.isEmpty || year == null || semester == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Class must have a Branch, Year and Semester assigned first.'),
+          backgroundColor: Colors.orange,
+        ));
+      }
+      return;
+    }
+
+    // Step 1: Fetch department curriculum for this branch/year/semester
+    List<Map<String, dynamic>> deptMappedSubjects = [];
     try {
-      final response = await _databases.listDocuments(databaseId: AppwriteConstants.databaseId, collectionId: AppwriteConstants.subjectsCollection, queries: [Query.limit(500)]);
-      final assignedIds = _assignedSubjects.map((s) => s['subject_id']).toSet();
-      allSubjects = response.documents.where((d) => !assignedIds.contains(d.$id)).map((d) => {'id': d.$id, 'name': d.data['name'] ?? 'Unknown', 'code': d.data['code'] ?? ''}).toList();
-    } catch (e) { return; }
+      final deptRes = await _databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.departmentSubjectsCollection,
+        queries: [
+          Query.equal('branch', branch),
+          Query.equal('year', year),
+          Query.equal('semester', semester),
+          Query.limit(200),
+        ],
+      );
+
+      // Step 2: Load full details of each mapped subject
+      final alreadyAssignedSubjectIds = _assignedSubjects.map((s) => s['subject_id']).toSet();
+      for (final mapping in deptRes.documents) {
+        final subId = mapping.data['subject_id'] as String? ?? '';
+        if (subId.isEmpty) continue;
+        try {
+          final subDoc = await _databases.getDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.subjectsCollection,
+            documentId: subId,
+          );
+          deptMappedSubjects.add({
+            'id': subId,
+            'name': subDoc.data['name'] ?? 'Unknown',
+            'code': subDoc.data['code'] ?? '',
+            'type': subDoc.data['type'] ?? 'Theory',
+            'credits': subDoc.data['credits'] ?? 3,
+            'already_assigned': alreadyAssignedSubjectIds.contains(subId),
+          });
+        } catch (_) {}
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Error loading department curriculum: $e'),
+          backgroundColor: Colors.red,
+        ));
+      }
+      return;
+    }
 
     if (!mounted) return;
 
-    showModalBottomSheet(
-      context: context, backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) {
-        return Column(
-          children: [
-            const Padding(padding: EdgeInsets.all(16), child: Text('Assign Subject to Class', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-            if (allSubjects.isEmpty) const Expanded(child: Center(child: Text('No available subjects to assign. Create them globally first.')))
-            else Expanded(
-              child: ListView.builder(
-                itemCount: allSubjects.length,
-                itemBuilder: (context, index) {
-                  final sub = allSubjects[index];
-                  return ListTile(
-                    title: Text(sub['name']), subtitle: sub['code'].toString().isNotEmpty ? Text(sub['code']) : null,
-                    trailing: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary),
-                      child: const Text('Assign'),
-                      onPressed: () {
-                        // Open dialog to select teacher
-                        String? selectedTeacherId;
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => StatefulBuilder(
-                            builder: (ctx, setStateDialog) => AlertDialog(
-                              title: Text('Assign Teacher for ${sub['name']}'),
-                              content: DropdownButtonFormField<String>(
-                                value: selectedTeacherId,
-                                decoration: AppTheme.inputDecoration(AppTheme.adminPrimary),
-                                items: _allTeachers.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name']))).toList(),
-                                onChanged: (v) => setStateDialog(() => selectedTeacherId = v),
-                                hint: const Text('Select a teacher (Required)'),
+    if (deptMappedSubjects.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('No subjects found in the department curriculum for Year $year, Semester $semester. Please add them in Departments → Curriculum first.'),
+        backgroundColor: Colors.orange,
+        duration: const Duration(seconds: 5),
+      ));
+      return;
+    }
+
+    // Step 3: Show bulk-select dialog
+    // Each item: subject + teacher selection
+    // Map: subjectId -> {selected: bool, teacherId: String?}
+    final Map<String, Map<String, dynamic>> selectionState = {};
+    for (final sub in deptMappedSubjects) {
+      if (!sub['already_assigned']) {
+        selectionState[sub['id']] = {'selected': false, 'teacher_id': null};
+      }
+    }
+
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) {
+          final selectedCount = selectionState.values.where((v) => v['selected'] == true).length;
+          final allValid = selectionState.entries
+              .where((e) => e.value['selected'] == true)
+              .every((e) => e.value['teacher_id'] != null);
+
+          return AlertDialog(
+            backgroundColor: const Color(0xFF0F1B35),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: AppTheme.adminPrimary.withOpacity(0.5)),
+            ),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.library_add, color: AppTheme.adminPrimary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Assign Subjects — Year $year, Sem $semester',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 4),
+                Text(
+                  '$branch branch • $selectedCount selected • Teacher required for each',
+                  style: TextStyle(color: AppTheme.adminPrimary.withOpacity(0.8), fontSize: 12),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              height: 450,
+              child: Column(
+                children: [
+                  // Select all btn row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.select_all, size: 15, color: AppTheme.adminPrimary),
+                        label: const Text('Select All', style: TextStyle(color: AppTheme.adminPrimary, fontSize: 12)),
+                        onPressed: () => setDlg(() {
+                          for (final k in selectionState.keys) {
+                            selectionState[k]!['selected'] = true;
+                          }
+                        }),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.deselect, size: 15, color: Colors.white54),
+                        label: const Text('Clear', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                        onPressed: () => setDlg(() {
+                          for (final k in selectionState.keys) {
+                            selectionState[k]!['selected'] = false;
+                          }
+                        }),
+                      ),
+                    ],
+                  ),
+                  const Divider(color: Colors.white10),
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: deptMappedSubjects.length,
+                      separatorBuilder: (_, __) => const Divider(color: Colors.white10, height: 1),
+                      itemBuilder: (context, index) {
+                        final sub = deptMappedSubjects[index];
+                        final subId = sub['id'] as String;
+                        final alreadyIn = sub['already_assigned'] as bool;
+                        final typeColor = sub['type'] == 'Lab' ? Colors.orangeAccent : Colors.cyanAccent;
+
+                        if (alreadyIn) {
+                          return ListTile(
+                            leading: const Icon(Icons.check_circle, color: Colors.green),
+                            title: Text(sub['name'], style: const TextStyle(color: Colors.white38, fontWeight: FontWeight.bold)),
+                            subtitle: Text('${sub['code']} • Already assigned', style: const TextStyle(color: Colors.green, fontSize: 11)),
+                            tileColor: Colors.green.withOpacity(0.04),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          );
+                        }
+
+                        final state = selectionState[subId]!;
+                        final isSelected = state['selected'] as bool;
+                        final selectedTeacherId = state['teacher_id'] as String?;
+                        final hasTeacher = selectedTeacherId != null;
+
+                        return Container(
+                          color: isSelected ? AppTheme.adminPrimary.withOpacity(0.06) : null,
+                          child: Column(
+                            children: [
+                              CheckboxListTile(
+                                value: isSelected,
+                                activeColor: AppTheme.adminPrimary,
+                                checkColor: Colors.white,
+                                title: Text(sub['name'], style: TextStyle(color: isSelected ? Colors.white : Colors.white70, fontWeight: FontWeight.bold)),
+                                subtitle: Row(children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: typeColor.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+                                    child: Text(sub['type'], style: TextStyle(color: typeColor, fontSize: 10)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text('${sub['code']} • ${sub['credits']} Cr', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                                ]),
+                                onChanged: (val) => setDlg(() => state['selected'] = val ?? false),
+                                controlAffinity: ListTileControlAffinity.leading,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary),
-                                  onPressed: selectedTeacherId == null ? null : () async {
-                                    Navigator.pop(ctx);
-                                    Navigator.pop(context); // Close bottom sheet
-                                    try {
-                                      await _databases.createDocument(databaseId: AppwriteConstants.databaseId, collectionId: AppwriteConstants.classSubjectsCollection, documentId: ID.unique(), data: {'class_id': widget.classId, 'subject_id': sub['id'], 'teacher_id': selectedTeacherId});
-                                      if (mounted) _loadAssignedSubjects();
-                                    } catch (e) {
-                                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: \$e')));
-                                    }
-                                  },
-                                  child: const Text('Confirm'),
+                              if (isSelected)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.person, size: 14, color: Colors.white54),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: DropdownButtonFormField<String>(
+                                          value: selectedTeacherId,
+                                          dropdownColor: const Color(0xFF16213E),
+                                          decoration: InputDecoration(
+                                            isDense: true,
+                                            filled: true,
+                                            fillColor: Colors.white.withOpacity(0.06),
+                                            hintText: '⚠️ Select Teacher (Required)',
+                                            hintStyle: TextStyle(color: hasTeacher ? Colors.white54 : Colors.orange, fontSize: 12),
+                                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: hasTeacher ? Colors.white24 : Colors.orange)),
+                                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: hasTeacher ? Colors.white24 : Colors.orangeAccent.withOpacity(0.5))),
+                                          ),
+                                          style: const TextStyle(color: Colors.white, fontSize: 13),
+                                          items: _allTeachers.map((t) => DropdownMenuItem(
+                                            value: t['id'] as String,
+                                            child: Text(t['name'], style: const TextStyle(color: Colors.white)),
+                                          )).toList(),
+                                          onChanged: (v) => setDlg(() => state['teacher_id'] = v),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
-                            ),
+                            ],
                           ),
                         );
                       },
                     ),
-                  );
-                },
+                  ),
+                  if (selectedCount > 0 && !allValid)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                      decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                      child: const Row(children: [
+                        Icon(Icons.warning_amber, color: Colors.orange, size: 16),
+                        SizedBox(width: 8),
+                        Expanded(child: Text('Please assign a teacher to every selected subject.', style: TextStyle(color: Colors.orange, fontSize: 12))),
+                      ]),
+                    ),
+                ],
               ),
-            )
-          ],
-        );
-      }
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+              ),
+              if (selectedCount > 0)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: allValid ? AppTheme.adminPrimary : Colors.grey,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: isSaving
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check, color: Colors.white, size: 18),
+                  label: Text(
+                    isSaving ? 'Saving...' : 'Assign $selectedCount Subject(s)',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  onPressed: (!allValid || isSaving) ? null : () async {
+                    setDlg(() => isSaving = true);
+                    int successCount = 0;
+                    for (final entry in selectionState.entries) {
+                      if (entry.value['selected'] == true && entry.value['teacher_id'] != null) {
+                        try {
+                          await _databases.createDocument(
+                            databaseId: AppwriteConstants.databaseId,
+                            collectionId: AppwriteConstants.classSubjectsCollection,
+                            documentId: ID.unique(),
+                            data: {
+                              'class_id': widget.classId,
+                              'subject_id': entry.key,
+                              'teacher_id': entry.value['teacher_id'],
+                              'branch': branch,
+                              'year': year,
+                              'semester': semester,
+                            },
+                          );
+                          successCount++;
+                        } catch (_) {}
+                      }
+                    }
+                    if (mounted) {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('$successCount subject(s) successfully assigned to class!'),
+                        backgroundColor: Colors.green,
+                      ));
+                      _loadAssignedSubjects();
+                    }
+                  },
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -493,6 +747,9 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            if (selectedSubId != null && !_assignedSubjects.any((s) => s['subject_id'] == selectedSubId)) {
+              selectedSubId = null;
+            }
             return AlertDialog(
               title: Text(currentSlot == null ? 'Add Slot' : 'Edit Slot'),
               content: SingleChildScrollView(
@@ -504,6 +761,8 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       value: selectedDay,
+                      dropdownColor: const Color(0xFF16213E),
+                      style: const TextStyle(color: Colors.white),
                       decoration: AppTheme.inputDecoration(AppTheme.adminPrimary),
                       items: _days.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
                       onChanged: currentSlot != null ? null : (v) => setModalState(() => selectedDay = v!),
@@ -513,10 +772,12 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       value: selectedSubId,
+                      dropdownColor: const Color(0xFF16213E),
+                      style: const TextStyle(color: Colors.white),
                       decoration: AppTheme.inputDecoration(AppTheme.adminPrimary),
                       items: _assignedSubjects.map((s) => DropdownMenuItem(value: s['subject_id'].toString(), child: Text(s['name']))).toList(),
                       onChanged: (v) => setModalState(() => selectedSubId = v),
-                      hint: const Text('Select a subject'),
+                      hint: const Text('Select a subject', style: TextStyle(color: Colors.white54)),
                     ),
                     const SizedBox(height: 16),
                     TextField(
@@ -770,9 +1031,9 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
               children: [
                 ElevatedButton.icon(
                   onPressed: () => _openEditSlotModal(_days[0], null),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Slot'),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary),
+                  icon: const Icon(Icons.add, color: Colors.white),
+                  label: const Text('Add Slot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary, foregroundColor: Colors.white),
                 ),
               ],
             ),
@@ -952,9 +1213,9 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
               Text('${_enrolledStudents.length} Students', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)),
               ElevatedButton.icon(
                 onPressed: _openAddStudentModal,
-                icon: const Icon(Icons.person_add),
-                label: const Text('Add Student'),
-                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary),
+                icon: const Icon(Icons.person_add, color: Colors.white),
+                label: const Text('Add Student', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary, foregroundColor: Colors.white),
               ),
             ],
           ),
@@ -998,9 +1259,9 @@ class _ClassDetailsPageState extends State<ClassDetailsPage> with SingleTickerPr
               Text('${_assignedSubjects.length} Subjects', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)),
               ElevatedButton.icon(
                 onPressed: _openAddSubjectModal,
-                icon: const Icon(Icons.add),
-                label: const Text('Assign Subject'),
-                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary),
+                icon: const Icon(Icons.add, color: Colors.white),
+                label: const Text('Assign Subject', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminPrimary, foregroundColor: Colors.white),
               ),
             ],
           ),

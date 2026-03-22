@@ -43,6 +43,7 @@ class StudentListPage extends ConsumerWidget {
                     builder: (context) => MarkAttendancePage(
                       subjectId: subject.subjectId ?? subject.id,
                       subjectName: subject.name,
+                      classId: subject.classId ?? '',
                     ),
                 ),
               );
@@ -52,7 +53,7 @@ class StudentListPage extends ConsumerWidget {
         ],
       ),
       body: FutureBuilder<List<EnrolledStudent>>(
-        future: ref.read(teacherRepositoryProvider).getEnrolledStudents(subject.id),
+        future: ref.read(teacherRepositoryProvider).getEnrolledStudents(subject.classId ?? ''),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

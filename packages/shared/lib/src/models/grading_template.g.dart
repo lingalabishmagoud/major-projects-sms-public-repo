@@ -19,6 +19,8 @@ GradingTemplate _$GradingTemplateFromJson(Map<String, dynamic> json) =>
       regulation: json['regulation'] as String,
       examTypeKey: json['exam_type_key'] as String,
       regulationId: json['regulation_id'] as String?,
+      year: (json['year'] as num?)?.toInt(),
+      semester: (json['semester'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$GradingTemplateToJson(GradingTemplate instance) =>
@@ -32,4 +34,6 @@ Map<String, dynamic> _$GradingTemplateToJson(GradingTemplate instance) =>
       'regulation': instance.regulation,
       'exam_type_key': instance.examTypeKey,
       'regulation_id': instance.regulationId,
+      'year': instance.year,
+      'semester': instance.semester,
     };

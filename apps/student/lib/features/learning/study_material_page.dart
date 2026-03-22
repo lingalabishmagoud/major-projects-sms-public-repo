@@ -1,6 +1,5 @@
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 import 'dart:typed_data';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,12 +68,9 @@ class _StudyMaterialPageState extends ConsumerState<StudyMaterialPage> {
     }
   }
 
-  /// Downloads directly via Appwrite SDK — no URL exposed in the browser.
   Future<void> _secureDownload(Map<String, dynamic> item) async {
     final fileId = item['file_id'] as String?;
     final title = (item['title'] as String?) ?? 'file';
-    final fileType = (item['type'] as String?)?.toLowerCase() ?? 'bin';
-    final docId = item[r'$id'] as String? ?? fileId ?? 'file';
 
     if (fileId == null || fileId.isEmpty) {
       if (mounted) {
@@ -85,37 +81,29 @@ class _StudyMaterialPageState extends ConsumerState<StudyMaterialPage> {
       return;
     }
 
-    if (mounted) setState(() => _downloadingId = docId);
+    if (mounted) setState(() => _downloadingId = item[r'$id'] as String? ?? fileId);
 
     try {
-      final repository = ref.read(studyMaterialRepositoryProvider);
-      // SDK fetches bytes using the authenticated session — URL never reaches browser
-      final bytes = await repository.downloadFileBytes(fileId);
-      final uint8 = Uint8List.fromList(bytes);
-
-      // Create a blob and trigger download entirely in-browser
-      final blob = html.Blob([uint8]);
-      final blobUrl = html.Url.createObjectUrlFromBlob(blob);
-      final anchor = html.AnchorElement(href: blobUrl)
-        ..setAttribute('download', '$title.$fileType')
-        ..style.display = 'none';
-      html.document.body?.append(anchor);
-      anchor.click();
-      anchor.remove();
-      html.Url.revokeObjectUrl(blobUrl);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.greenAccent, size: 18),
-                const SizedBox(width: 10),
-                Text('Downloaded: $title'),
-              ],
+      final downloadUrl = '${AppwriteConstants.endpoint}/storage/buckets/${AppwriteConstants.studyMaterialsBucket}/files/$fileId/download?project=${AppwriteConstants.projectId}';
+      
+      final uri = Uri.parse(downloadUrl);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.greenAccent, size: 18),
+                  const SizedBox(width: 10),
+                  Text('Opening: $title'),
+                ],
+              ),
             ),
-          ),
-        );
+          );
+        }
+      } else {
+        throw 'Cannot launch URL';
       }
     } catch (e) {
       if (mounted) {

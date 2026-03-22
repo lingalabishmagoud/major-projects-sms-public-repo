@@ -106,37 +106,64 @@ class _QuizPageState extends State<QuizPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Row(
-                children: [
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('ASSESSMENTS', style: AppTheme.labelSmall.copyWith(color: AppTheme.neonCyan, letterSpacing: 2)),
-                    Text('QUIZZES', style: AppTheme.displayLarge.copyWith(fontSize: 32)),
-                  ]),
-                  const Spacer(),
-                  SpringButton(onTap: _loadQuizzes, child: const Icon(Icons.refresh, color: Colors.white54)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: AppTheme.neonCyan))
-                  : _quizzes.isEmpty
-                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.quiz_outlined, color: Colors.white24, size: 64),
-                          const SizedBox(height: 16),
-                          Text('No quizzes available', style: AppTheme.bodyMedium.copyWith(color: Colors.white38)),
-                          const SizedBox(height: 8),
-                          Text('Your teacher hasn\'t published any quizzes yet', style: AppTheme.labelSmall.copyWith(color: Colors.white24)),
-                        ]))
-                      : RefreshIndicator(
-                          onRefresh: _loadQuizzes,
-                          color: AppTheme.neonCyan,
+      backgroundColor: AppTheme.backgroundDark,
+      body: Stack(
+        children: [
+          const GradientBackground(child: SizedBox.expand()),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 24, 16),
+                  child: Row(
+                    children: [
+                      SpringButton(
+                        onTap: () => Navigator.maybePop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.pink.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.quiz_outlined, color: Colors.pinkAccent, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('ASSESSMENTS', style: AppTheme.labelSmall.copyWith(color: AppTheme.neonCyan, letterSpacing: 2)),
+                          Text('MY QUIZZES', style: AppTheme.titleLarge.copyWith(fontSize: 18)),
+                        ],
+                      ),
+                      const Spacer(),
+                      SpringButton(onTap: _loadQuizzes, child: const Icon(Icons.refresh, color: Colors.white54)),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator(color: AppTheme.neonCyan))
+                      : _quizzes.isEmpty
+                          ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              const Icon(Icons.quiz_outlined, color: Colors.white24, size: 64),
+                              const SizedBox(height: 16),
+                              Text('No quizzes available', style: AppTheme.bodyMedium.copyWith(color: Colors.white38)),
+                              const SizedBox(height: 8),
+                              Text('Your teacher hasn\'t published any quizzes yet', style: AppTheme.labelSmall.copyWith(color: Colors.white24)),
+                            ]))
+                          : RefreshIndicator(
+                              onRefresh: _loadQuizzes,
+                              color: AppTheme.neonCyan,
                           child: ListView.separated(
                             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                             itemCount: _quizzes.length,
@@ -210,6 +237,8 @@ class _QuizPageState extends State<QuizPage> {
             ),
           ],
         ),
+      ),
+        ],
       ),
     );
   }

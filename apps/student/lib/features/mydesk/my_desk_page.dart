@@ -3,7 +3,6 @@ import 'package:shared/shared.dart';
 
 // Imports for Feature Pages
 import 'virtual_classroom_page.dart';
-import 'news_feed_page.dart';
 import 'notes_page.dart';
 import 'reminders_page.dart';
 import 'todo_page.dart';
@@ -57,7 +56,7 @@ class MyDeskPage extends StatelessWidget {
                     subtitle: 'Latest Updates & Articles',
                     icon: Icons.newspaper,
                     color: Colors.pinkAccent,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsFeedPage())),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CampusNewsFeedPage())),
                   ),
                   const SizedBox(height: 16),
                   _buildDeskItem(

@@ -61,6 +61,9 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
   Map<String, bool> _manualAttendance = {};
   // student IDs who scanned QR
   Set<String> _qrAttendedIds = {};
+  
+  // Existing doc IDs to allow overriding/upserting
+  Map<String, String> _existingAttendanceDocs = {};
 
   bool _isLoading = true;
   String? _statusError;
@@ -205,6 +208,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
         queries: [
           Query.equal('class_id', classId),
           Query.equal('role', 'student'),
+          Query.equal('is_active', true),
           Query.limit(300),
         ],
       );
@@ -219,6 +223,41 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
       }
     } catch (e) {
       debugPrint('Error loading students: $e');
+    }
+    await _loadExistingAttendance();
+  }
+
+  Future<void> _loadExistingAttendance() async {
+    if (_selectedClass == null || _selectedSubject == null) return;
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    try {
+      final res = await _databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.attendanceCollection,
+        queries: [
+          Query.equal('class_id', _selectedClass!['class_id']),
+          Query.equal('subject_id', _selectedSubject!['subject_id']),
+          Query.equal('date', today),
+          Query.limit(300),
+        ],
+      );
+      if (mounted) {
+        setState(() {
+          for (var doc in res.documents) {
+            final sid = doc.data['student_id'] as String;
+            final status = doc.data['status'] as String;
+            final isManual = doc.data['manual'] == true;
+            _manualAttendance[sid] = (status == 'present');
+            _existingAttendanceDocs[sid] = doc.$id;
+            
+            if (!isManual && status == 'present') {
+              _qrAttendedIds.add(sid);
+            }
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading existing attendance: $e');
     }
   }
 
@@ -271,10 +310,26 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
     if (_selectedClass == null || _selectedSubject == null) return;
 
     if (!_isClassTimeNow()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('QR attendance is only available during class time!'), backgroundColor: Colors.red),
+      final bool? confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppTheme.backgroundDark,
+          title: const Text('Outside Class Time', style: TextStyle(color: Colors.orange)),
+          content: const Text('There is no scheduled slot for this subject right now. Do you still want to start an extra/makeup attendance session?', style: TextStyle(color: Colors.white70)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Start Anyway'),
+            ),
+          ],
+        ),
       );
-      return;
+      if (confirm != true) return;
     }
 
     setState(() { _sessionActive = true; _secondsLeft = 30; });
@@ -327,7 +382,7 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
     ]).stream.listen((event) {
       if (!mounted) return;
       final data = event.payload;
-      if (data['session_id'] == _activeSessionId) {
+      if (data['session_id'] == _activeSessionId && data['manual'] != true) {
         setState(() {
           _qrAttendedIds.add(data['student_id'] as String);
         });
@@ -387,40 +442,59 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
     }
 
     int count = 0;
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    
     for (var student in _enrolledStudents) {
       final sid = student['id'] as String;
       final isPresent = _manualAttendance[sid] ?? false;
-      if (!_qrAttendedIds.contains(sid)) {
-        // Only submit manual for those who didn't scan
-        try {
-          await _databases.createDocument(
+      final existingDocId = _existingAttendanceDocs[sid];
+
+      try {
+        if (existingDocId != null) {
+          // Update existing attendance
+          await _databases.updateDocument(
             databaseId: AppwriteConstants.databaseId,
             collectionId: AppwriteConstants.attendanceCollection,
-            documentId: const Uuid().v4(),
+            documentId: existingDocId,
             data: {
-              'session_id': _activeSessionId!,
-              'student_id': sid,
-              'class_id': _selectedClass!['class_id'],
-              'subject_id': _selectedSubject!['subject_id'],
               'status': isPresent ? 'present' : 'absent',
               'manual': true,
             },
           );
           count++;
-        } catch (e) {
-          debugPrint('Manual attendance error: $e');
+        } else {
+          // Create new record only for students who didn't scan QR
+          if (!_qrAttendedIds.contains(sid)) {
+            final newDocId = const Uuid().v4();
+            await _databases.createDocument(
+              databaseId: AppwriteConstants.databaseId,
+              collectionId: AppwriteConstants.attendanceCollection,
+              documentId: newDocId,
+              data: {
+                'session_id': _activeSessionId ?? '',
+                'student_id': sid,
+                'class_id': _selectedClass!['class_id'],
+                'subject_id': _selectedSubject!['subject_id'],
+                'status': isPresent ? 'present' : 'absent',
+                'manual': true,
+                'date': today,
+              },
+            );
+            _existingAttendanceDocs[sid] = newDocId;
+            count++;
+          }
         }
+      } catch (e) {
+        debugPrint('Manual attendance error: $e');
       }
     }
     await _stopSession();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Attendance submitted for $count students!'), backgroundColor: Colors.green),
+        SnackBar(content: Text('Attendance synchronized for $count students!'), backgroundColor: Colors.green),
       );
-      setState(() {
-        _qrAttendedIds.clear();
-        _manualAttendance = {for (var s in _enrolledStudents) s['id']: false};
-      });
+      // We don't wipe _manualAttendance or _qrAttendedIds here 
+      // so the teacher can continue editing if they reopen the tab in the same class hour.
     }
   }
 
@@ -821,40 +895,11 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
     }
 
     final subjectId = _selectedSubject!['subject_id'] as String;
+    final className = _selectedClass!['class_name'] as String? ?? 'Class';
+    final subjectName = _selectedSubject!['subject_name'] as String? ?? 'Subject';
 
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _databases.listDocuments(
-        databaseId: AppwriteConstants.databaseId,
-        collectionId: AppwriteConstants.attendanceCollection,
-        queries: [
-          Query.equal('subject_id', subjectId),
-          Query.equal('class_id', _selectedClass!['class_id']),
-          Query.orderDesc('date'),
-          Query.limit(500),
-        ],
-      ).then((res) async {
-        final List<Map<String, dynamic>> records = [];
-        for (var doc in res.documents) {
-          final data = doc.data;
-          String studentName = 'Unknown';
-          try {
-            final profileRes = await _databases.listDocuments(
-              databaseId: AppwriteConstants.databaseId,
-              collectionId: AppwriteConstants.profilesCollection,
-              queries: [Query.equal('\$id', data['student_id'] ?? ''), Query.limit(1)],
-            );
-            if (profileRes.documents.isNotEmpty) {
-              studentName = profileRes.documents.first.data['full_name'] ?? 'Unknown';
-            }
-          } catch (_) {}
-          records.add({
-            'date': data['date'] ?? '',
-            'status': data['status'] ?? 'absent',
-            'studentName': studentName,
-          });
-        }
-        return records;
-      }),
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _loadHistoryStats(subjectId, _selectedClass!['class_id'] as String),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: AppTheme.teacherSecondary));
@@ -862,86 +907,293 @@ class _TeacherAttendancePageState extends State<TeacherAttendancePage>
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red)));
         }
-        final records = snapshot.data ?? [];
-        if (records.isEmpty) {
-          return const Center(child: Text('No attendance records yet.', style: TextStyle(color: Colors.white54)));
-        }
 
-        // Group by date
-        final Map<String, List<Map<String, dynamic>>> grouped = {};
-        for (var r in records) {
-          final date = r['date'] as String;
-          grouped.putIfAbsent(date, () => []).add(r);
-        }
-        final sortedDates = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
+        final data = snapshot.data ?? {};
+        final sessions = data['sessions'] as List<Map<String, dynamic>>? ?? [];
+        final studentStats = data['studentStats'] as Map<String, Map<String, dynamic>>? ?? {};
+        final totalSessions = sessions.length;
+        final avgPct = data['avgPct'] as double? ?? 0.0;
+        final atRiskStudents = studentStats.values.where((s) => (s['pct'] as double) < 0.60).toList();
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(20),
-          itemCount: sortedDates.length,
-          itemBuilder: (context, i) {
-            final date = sortedDates[i];
-            final dayRecords = grouped[date]!;
-            final presentCount = dayRecords.where((r) => r['status'] == 'present').length;
-            final parsedDate = DateTime.tryParse(date) ?? DateTime.now();
-            final dateStr = DateFormat('EEEE, MMM dd yyyy').format(parsedDate);
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 24),
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // ── Banner ──
+            GlassContainer(
+              padding: const EdgeInsets.all(18),
+              borderRadius: BorderRadius.circular(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(children: [
+                    const Icon(Icons.bar_chart, color: AppTheme.teacherSecondary, size: 18),
+                    const SizedBox(width: 8),
+                    Text('CLASS STATS — $className',
+                        style: AppTheme.labelSmall.copyWith(color: AppTheme.teacherSecondary, letterSpacing: 1)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(subjectName, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 16),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(dateStr, style: const TextStyle(color: AppTheme.teacherSecondary, fontWeight: FontWeight.bold)),
-                      Text('$presentCount/${dayRecords.length} Present', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      _histMiniStat('$totalSessions', 'Sessions', Icons.event_note, Colors.white70),
+                      Container(width: 1, height: 36, color: Colors.white10),
+                      _histMiniStat('${(avgPct * 100).toStringAsFixed(1)}%', 'Avg Attendance',
+                          Icons.percent, avgPct >= 0.75 ? AppTheme.neonGreen : Colors.orangeAccent),
+                      Container(width: 1, height: 36, color: Colors.white10),
+                      _histMiniStat('${atRiskStudents.length}', 'At Risk',
+                          Icons.warning_amber_rounded, Colors.redAccent),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  ...dayRecords.map((r) {
-                    final isPresent = r['status'] == 'present';
-                    final isLate = r['status'] == 'late';
-                    final color = isPresent ? Colors.green : isLate ? Colors.orange : Colors.redAccent;
-                    final icon = isPresent ? Icons.check_circle : isLate ? Icons.schedule : Icons.cancel;
-                    final label = isPresent ? 'Present' : isLate ? 'Late' : 'Absent';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: GlassContainer(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Row(
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // ── At-Risk Students ──
+            if (atRiskStudents.isNotEmpty) ...[
+              Text('AT-RISK STUDENTS (< 60%)',
+                  style: AppTheme.labelSmall.copyWith(color: Colors.redAccent, letterSpacing: 1.5)),
+              const SizedBox(height: 10),
+              ...atRiskStudents.map((s) {
+                final pct = (s['pct'] as double) * 100;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: Colors.redAccent.withOpacity(0.2),
+                        child: Text((s['name'] as String).isNotEmpty ? (s['name'] as String)[0] : '?',
+                            style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            CircleAvatar(
-                              radius: 16,
-                              backgroundColor: color.withOpacity(0.15),
-                              child: Text((r['studentName'] as String).isNotEmpty ? (r['studentName'] as String)[0] : '?',
-                                style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(r['studentName'], style: const TextStyle(color: Colors.white))),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(icon, color: color, size: 14),
-                                  const SizedBox(width: 4),
-                                  Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
-                                ],
-                              ),
-                            ),
+                            Text(s['name'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            Text('${s['present']}/${s['total']} classes attended',
+                                style: const TextStyle(color: Colors.white38, fontSize: 11)),
                           ],
                         ),
                       ),
-                    );
-                  }).toList(),
-                ],
-              ),
-            );
-          },
+                      Text('${pct.toStringAsFixed(1)}%',
+                          style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
+                    ],
+                  ),
+                );
+              }),
+              const SizedBox(height: 20),
+            ],
+
+            // ── Sessions by date ──
+            Text('SESSIONS',
+                style: AppTheme.labelSmall.copyWith(color: AppTheme.teacherSecondary, letterSpacing: 1.5)),
+            const SizedBox(height: 12),
+            if (sessions.isEmpty)
+              const Center(child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text('No attendance sessions yet.', style: TextStyle(color: Colors.white54)),
+              ))
+            else
+              ...sessions.map((session) {
+                final presentCount = session['present'] as int;
+                final total = session['total'] as int;
+                final pct = total == 0 ? 0.0 : presentCount / total;
+                final color = pct >= 0.75
+                    ? Colors.green
+                    : pct >= 0.60
+                        ? Colors.orangeAccent
+                        : Colors.redAccent;
+                final dateStr = session['dateStr'] as String;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.04),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: color.withOpacity(0.2)),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(children: [
+                            const Icon(Icons.calendar_today, color: Colors.white54, size: 14),
+                            const SizedBox(width: 6),
+                            Text(dateStr, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
+                          ]),
+                          Text('${(pct * 100).toStringAsFixed(1)}%',
+                              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 18)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: pct,
+                          minHeight: 6,
+                          backgroundColor: Colors.white10,
+                          valueColor: AlwaysStoppedAnimation<Color>(color),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _sessionStat('$presentCount', 'Present', Colors.green),
+                          _sessionStat('${total - presentCount}', 'Absent', Colors.redAccent),
+                          _sessionStat('$total', 'Total', Colors.white54),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            const SizedBox(height: 100),
+          ],
         );
       },
     );
+  }
+
+  Widget _histMiniStat(String value, String label, IconData icon, Color color) {
+    return Expanded(
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: Colors.white38, fontSize: 9), textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+
+  Widget _sessionStat(String value, String label, Color color) {
+    return Column(
+      children: [
+        Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label, style: const TextStyle(color: Colors.white38, fontSize: 10)),
+      ],
+    );
+  }
+
+  /// Loads aggregated history: sessions grouped by date + per-student stats.
+  Future<Map<String, dynamic>> _loadHistoryStats(String subjectId, String classId) async {
+    final res = await _databases.listDocuments(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.attendanceCollection,
+      queries: [
+        Query.equal('subject_id', subjectId),
+        Query.equal('class_id', classId),
+        Query.orderDesc('\$createdAt'),
+        Query.limit(1000),
+      ],
+    );
+
+    // Build session groups (group by date string truncated to day)
+    final Map<String, Map<String, int>> sessionMap = {};
+    final Map<String, Map<String, dynamic>> studentMap = {};
+
+    // Fetch student names in bulk
+    final studentProfiles = await _databases.listDocuments(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.profilesCollection,
+      queries: [
+        Query.equal('class_id', classId),
+        Query.equal('role', 'student'),
+        Query.equal('is_active', true),
+        Query.limit(300),
+      ],
+    );
+    final profileMap = {
+      for (var d in studentProfiles.documents) d.$id: d.data['full_name'] ?? 'Unknown'
+    };
+
+    // Now look up student doc id → profile id mapping
+    final studentDocs = await _databases.listDocuments(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.studentsCollection,
+      queries: [Query.limit(500)],
+    );
+    final studentProfileMap = {
+      for (var d in studentDocs.documents) d.$id: d.data['profile_id'] as String? ?? ''
+    };
+
+    for (var doc in res.documents) {
+      final data = doc.data;
+      final rawDate = data['date']?.toString() ?? doc.$createdAt;
+      String dayKey;
+      try {
+        dayKey = DateFormat('yyyy-MM-dd').format(DateTime.parse(rawDate).toLocal());
+      } catch (_) {
+        dayKey = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+      }
+
+      sessionMap.putIfAbsent(dayKey, () => {'present': 0, 'total': 0});
+      sessionMap[dayKey]!['total'] = sessionMap[dayKey]!['total']! + 1;
+      if (data['status'] == 'present') {
+        sessionMap[dayKey]!['present'] = sessionMap[dayKey]!['present']! + 1;
+      }
+
+      // Per-student stats
+      final studentId = data['student_id'] as String? ?? '';
+      if (studentId.isNotEmpty) {
+        final profileId = studentProfileMap[studentId] ?? '';
+        final name = profileMap[profileId] ?? profileMap[studentId] ?? 'Unknown';
+        studentMap.putIfAbsent(studentId, () => {
+          'name': name,
+          'present': 0,
+          'total': 0,
+          'pct': 0.0,
+        });
+        studentMap[studentId]!['total'] = (studentMap[studentId]!['total'] as int) + 1;
+        if (data['status'] == 'present') {
+          studentMap[studentId]!['present'] = (studentMap[studentId]!['present'] as int) + 1;
+        }
+      }
+    }
+
+    // Compute student percentages
+    for (final s in studentMap.values) {
+      final t = s['total'] as int;
+      final p = s['present'] as int;
+      s['pct'] = t == 0 ? 0.0 : p / t;
+    }
+
+    // Build sessions list sorted by date desc
+    final sortedKeys = sessionMap.keys.toList()..sort((a, b) => b.compareTo(a));
+    final sessions = sortedKeys.map((k) {
+      final v = sessionMap[k]!;
+      DateTime? parsed;
+      try { parsed = DateTime.parse(k); } catch (_) {}
+      return {
+        'dateStr': parsed != null ? DateFormat('EEEE, MMM dd yyyy').format(parsed) : k,
+        'present': v['present']!,
+        'total': v['total']!,
+      };
+    }).toList();
+
+    // Average attendance across all sessions
+    final totalRecs = res.documents.length;
+    final totalPresent = res.documents.where((d) => d.data['status'] == 'present').length;
+    final avgPct = totalRecs == 0 ? 0.0 : totalPresent / totalRecs;
+
+    return {
+      'sessions': sessions,
+      'studentStats': studentMap,
+      'avgPct': avgPct,
+    };
   }
 }

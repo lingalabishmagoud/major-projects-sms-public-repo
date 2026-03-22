@@ -29,10 +29,10 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
     if (mounted) setState(() => _isLoading = false);
   }
 
-  void _showCreateDialog({Regulation? seed}) {
-    final nameCtrl = TextEditingController(text: seed != null ? '${seed.name}-copy' : '');
-    final descCtrl = TextEditingController(text: seed?.description ?? '');
-    String? seedRegulation = seed?.name ?? 'R22';
+  void _showCreateDialog({Regulation? seed, Regulation? existing}) {
+    final nameCtrl = TextEditingController(text: existing?.name ?? (seed != null ? '${seed.name}-copy' : ''));
+    final descCtrl = TextEditingController(text: existing?.description ?? (seed?.description ?? ''));
+    String? seedRegulation = existing?.name ?? (seed?.name ?? 'R22');
 
     // Component marks controllers per exam type
     // We build from hardcoded schema or from seed's config
@@ -41,7 +41,9 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
       controllers[examKey] = {};
       // Resolve components from seed regulation or default schema
       JNTUExamSchema? schema;
-      if (seed != null) {
+      if (existing != null) {
+        schema = existing.getExamSchema(examKey);
+      } else if (seed != null) {
         schema = seed.getExamSchema(examKey);
       }
       schema ??= JNTUGradingSchema.getSchema(
@@ -91,8 +93,8 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
                       color: AppTheme.adminPrimary, size: 20),
                 ),
                 const SizedBox(width: 10),
-                const Text('Create Regulation',
-                    style: TextStyle(color: Colors.white, fontSize: 16)),
+                Text(existing != null ? 'Edit Regulation' : 'Create Regulation',
+                    style: const TextStyle(color: Colors.white, fontSize: 16)),
               ]),
               content: SizedBox(
                 width: 480,
@@ -299,7 +301,7 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
                     child: const Text('Cancel',
                         style: TextStyle(color: Colors.white54))),
                 GradientButton(
-                  text: isSaving ? 'Saving...' : 'Create Regulation',
+                  text: isSaving ? 'Saving...' : (existing != null ? 'Save Changes' : 'Create Regulation'),
                   onPressed: () async {
                     if (nameCtrl.text.trim().isEmpty) {
                       ScaffoldMessenger.of(ctx).showSnackBar(
@@ -331,13 +333,24 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
                           'components': comps,
                         };
                       }
-                      await ref
-                          .read(adminRepositoryProvider)
-                          .createRegulation(
-                            name: nameCtrl.text.trim(),
-                            description: descCtrl.text.trim(),
-                            config: config,
-                          );
+                      if (existing != null) {
+                        await ref
+                            .read(adminRepositoryProvider)
+                            .updateRegulation(
+                              regulationId: existing.id,
+                              name: nameCtrl.text.trim(),
+                              description: descCtrl.text.trim(),
+                              config: config,
+                            );
+                      } else {
+                        await ref
+                            .read(adminRepositoryProvider)
+                            .createRegulation(
+                              name: nameCtrl.text.trim(),
+                              description: descCtrl.text.trim(),
+                              config: config,
+                            );
+                      }
                       if (ctx.mounted) Navigator.pop(ctx);
                       _loadRegulations();
                     } catch (e) {
@@ -413,6 +426,32 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
     );
   }
 
+  void _deleteRegulation(Regulation reg) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1A2E),
+        title: const Text('Delete Regulation', style: TextStyle(color: Colors.white)),
+        content: Text('Are you sure you want to delete ${reg.name}?', style: const TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      setState(() => _isLoading = true);
+      try {
+        await ref.read(adminRepositoryProvider).deleteRegulation(reg.id);
+      } catch (_) {}
+      _loadRegulations();
+    }
+  }
+
   Widget _buildEmpty() {
     return Center(
       child: Column(
@@ -475,9 +514,19 @@ class _RegulationEditorPageState extends ConsumerState<RegulationEditorPage> {
                             style: const TextStyle(color: Colors.white54, fontSize: 13)),
                       ),
                       IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.white70, size: 18),
+                        tooltip: 'Edit',
+                        onPressed: () => _showCreateDialog(existing: reg),
+                      ),
+                      IconButton(
                         icon: const Icon(Icons.copy, color: Colors.white38, size: 18),
                         tooltip: 'Clone',
                         onPressed: () => _showCreateDialog(seed: reg),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
+                        tooltip: 'Delete',
+                        onPressed: () => _deleteRegulation(reg),
                       ),
                     ],
                   ),

@@ -21,12 +21,20 @@ class GradeEntry {
   @JsonKey(name: 'max_score')
   final double maxScore;
   @JsonKey(name: 'exam_type')
-  final String examType; // 'Mid Examination', etc.
+  final String examType;
   @JsonKey(name: 'exam_type_key')
-  final String? examTypeKey; // 'mid', 'internal_lab', etc.
+  final String? examTypeKey;
+  final int credits;
   final String feedback;
   @JsonKey(name: 'components_json')
-  final String? componentsJson; // JSON-encoded Map<String, double>
+  final String? componentsJson;
+  @JsonKey(name: 'class_id')
+  final String? classId;
+  @JsonKey(name: 'is_absent')
+  final bool isAbsent;
+  /// Enrollment / roll number — read from joined student data, not persisted
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? rollNumber;
 
   GradeEntry({
     this.id,
@@ -41,8 +49,12 @@ class GradeEntry {
     required this.maxScore,
     required this.examType,
     this.examTypeKey,
+    this.credits = 3,
     this.feedback = '',
     this.componentsJson,
+    this.classId,
+    this.isAbsent = false,
+    this.rollNumber,
   });
 
   /// Decode components JSON to a map

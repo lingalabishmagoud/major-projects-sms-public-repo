@@ -13,6 +13,10 @@ class AssignedSubject {
   final String timeSlot;
   final String? classId;
   final String? className;
+  final int? year;
+  final int? semester;
+  final String? branch;
+  final String? type;
 
   AssignedSubject({
     required this.id,
@@ -24,6 +28,10 @@ class AssignedSubject {
     this.timeSlot = 'TBD',
     this.classId,
     this.className,
+    this.year,
+    this.semester,
+    this.branch,
+    this.type,
   });
 
   factory AssignedSubject.fromJson(Map<String, dynamic> json) => _$AssignedSubjectFromJson(json);

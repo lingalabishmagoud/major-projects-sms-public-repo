@@ -150,6 +150,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         documentId: user.$id,
       );
 
+      // Verify Role
+      if (profile.data['role'] != 'student') {
+        await authService.signOut();
+        if (mounted) {
+          _showDialog('Access Denied', 'This app is strictly for Students. Please use the appropriate app for your role.');
+        }
+        return;
+      }
+
       if (profile.data['is_active'] != true) {
         await authService.signOut();
         if (mounted) {
@@ -273,12 +282,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       body: Stack(
         children: [
           const GradientBackground(child: SizedBox.expand()),
-          Center(
+          SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               child: GlassContainer(
                 opacity: 0.1,
-                padding: const EdgeInsets.all(28),
+                padding: const EdgeInsets.all(20),
                 borderRadius: BorderRadius.circular(30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -405,8 +415,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ],
 
                     const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text("Don't have an account?", style: AppTheme.bodyMedium.copyWith(color: Colors.white54)),
                         TextButton(
@@ -440,13 +451,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           borderRadius: BorderRadius.circular(16),
           boxShadow: [BoxShadow(color: AppTheme.neonCyan.withOpacity(0.35), blurRadius: 18, offset: const Offset(0, 4))],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-          ],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 18),
+              const SizedBox(width: 8),
+              Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+            ],
+          ),
         ),
       ),
     );

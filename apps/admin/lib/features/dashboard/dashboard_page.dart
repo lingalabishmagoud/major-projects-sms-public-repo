@@ -17,7 +17,30 @@ import 'approve_teacher_account_page.dart';
 import 'manage_placements_page.dart';
 import 'manage_library_page.dart';
 import 'manage_clubs_page.dart';
-import '../grades/admin_grades_page.dart';
+import 'manage_departments_page.dart';
+import '../desk/backup_restore_page.dart';
+import '../profile/admin_profile_page.dart';
+import '../shell/admin_shell.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final dashboardProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final user = await ref.watch(authServiceProvider).getCurrentUser();
+  if (user == null) return null;
+  final client = Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+  final db = Databases(client);
+  try {
+    final res = await db.getDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.profilesCollection,
+      documentId: user.$id,
+    );
+    return res.data;
+  } catch (e) {
+    return null;
+  }
+});
 
 class AdminDashboard extends ConsumerStatefulWidget {
   const AdminDashboard({super.key});
@@ -49,6 +72,72 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
         .setProject(AppwriteConstants.projectId);
     _loadRealTimeStats();
     _setupRealtimeSubscription();
+    _loadLocalSecurityConfig();
+  }
+
+  Future<void> _loadLocalSecurityConfig() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final db = Databases(_client);
+      final doc = await db.getDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.systemConfigCollection,
+        documentId: 'main_config',
+      );
+      if (mounted) {
+        setState(() {
+          isMaintenanceMode = doc.data['maintenance_mode'] == true;
+          isDbPaused = doc.data['db_paused'] == true;
+        });
+        await prefs.setBool('kill_switch', isMaintenanceMode);
+        await prefs.setBool('pause_db', isDbPaused);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          isMaintenanceMode = prefs.getBool('kill_switch') ?? false;
+          isDbPaused = prefs.getBool('pause_db') ?? false;
+        });
+      }
+    }
+  }
+
+  Future<void> _updateCloudConfig(String key, bool val) async {
+    final db = Databases(_client);
+    final data = {key: val};
+    try {
+      await db.updateDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.systemConfigCollection,
+        documentId: 'main_config',
+        data: data,
+      );
+    } catch (_) {
+      try {
+        await db.createDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.systemConfigCollection,
+            documentId: 'main_config',
+            data: {'maintenance_mode': false, 'db_paused': false, ...data},
+        );
+      } catch (e) {
+        debugPrint('Failed to create global config: \$e');
+      }
+    }
+  }
+
+  Future<void> _toggleKillSwitch(bool val) async {
+    setState(() => isMaintenanceMode = val);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('kill_switch', val);
+    await _updateCloudConfig('maintenance_mode', val);
+  }
+
+  Future<void> _togglePauseDb(bool val) async {
+    setState(() => isDbPaused = val);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pause_db', val);
+    await _updateCloudConfig('db_paused', val);
   }
 
   void _setupRealtimeSubscription() {
@@ -63,6 +152,10 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
       if (mounted) {
         _loadRealTimeStats();
         _addRealtimeLog(event);
+      }
+      final channels = event.channels.join(',');
+      if (channels.contains(AppwriteConstants.profilesCollection)) {
+        ref.invalidate(dashboardProfileProvider);
       }
     });
   }
@@ -102,25 +195,29 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
       final databases = Databases(_client);
 
       final results = await Future.wait([
+        // Students
         databases.listDocuments(
           databaseId: AppwriteConstants.databaseId,
           collectionId: AppwriteConstants.profilesCollection,
-          queries: [Query.equal('role', 'student'), Query.limit(1000)],
+          queries: [Query.equal('role', 'student'), Query.equal('is_active', true), Query.limit(1000)],
         ),
+        // Teachers
         databases.listDocuments(
           databaseId: AppwriteConstants.databaseId,
           collectionId: AppwriteConstants.profilesCollection,
-          queries: [Query.equal('role', 'teacher'), Query.limit(1000)],
+          queries: [Query.equal('role', 'teacher'), Query.equal('is_active', true), Query.limit(1000)],
         ),
+        // Classes
         databases.listDocuments(
           databaseId: AppwriteConstants.databaseId,
           collectionId: AppwriteConstants.classesCollection,
           queries: [Query.limit(1000)],
         ),
+        // All Active Users (Audit logs use the 500 limit but total will represent all actively approved)
         databases.listDocuments(
           databaseId: AppwriteConstants.databaseId,
           collectionId: AppwriteConstants.profilesCollection,
-          queries: [Query.limit(500)],
+          queries: [Query.equal('is_active', true), Query.limit(500)],
         ),
       ]);
 
@@ -136,6 +233,8 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
                'timestamp': doc.$createdAt,
              }).toList();
           }
+          // The total active users is simply the count of approved students + approved teachers + admins.
+          // Using result[3].total gives exactly the total approved users in the database.
           _activeUsers = results[3].total;
           _statsLoading = false;
         });
@@ -251,18 +350,7 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
               badgeColor: Colors.orange,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageLibraryPage())),
             ),
-            const SizedBox(height: 16),
-            _buildBigCard(
-              title: 'GRADING SYSTEM',
-              subtitle: 'Manage grading templates and approve pending exam results.',
-              label: 'Open Portal',
-              gradient: const LinearGradient(colors: [Color(0xFF880E4F), Color(0xFFC2185B)]),
-              shadowColor: const Color(0xFF880E4F),
-              icon: Icons.grade,
-              badge: 'EXAMS',
-              badgeColor: Colors.deepPurpleAccent,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminGradesPage())),
-            ),
+
             const SizedBox(height: 16),
             _buildBigCard(
               title: 'CLUBS MANAGEMENT',
@@ -353,6 +441,10 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
   }
 
   Widget _buildHeader() {
+    final profileAsync = ref.watch(dashboardProfileProvider);
+    final avatarUrl = profileAsync.value?['avatar_url'] ?? '';
+    final fullName = profileAsync.value?['full_name'] ?? 'Admin';
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -395,6 +487,31 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
                   decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
                 ),
               ],
+            ),
+            const SizedBox(width: 10),
+            SpringButton(
+              onTap: () {
+                // Switch to Profile tab (index 3) in the shell
+                adminShellKey.currentState?.switchToTab(3);
+              },
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTheme.adminPrimary, width: 2),
+                ),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppTheme.adminPrimary,
+                  backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+                  child: avatarUrl.isEmpty
+                      ? Text(
+                          fullName.isNotEmpty ? fullName[0].toUpperCase() : 'A',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                        )
+                      : null,
+                ),
+              ),
             ),
           ],
         ),
@@ -493,7 +610,7 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
                 'Instantly lock all users out of the application.',
                 isMaintenanceMode,
                 Colors.redAccent,
-                (val) => setState(() => isMaintenanceMode = val),
+                _toggleKillSwitch,
               ),
               const Divider(color: Colors.white10, height: 24),
               _buildSwitchRow(
@@ -501,7 +618,7 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
                 'Halt all standard read/write queries to Appwrite.',
                 isDbPaused,
                 AppTheme.adminSecondary,
-                (val) => setState(() => isDbPaused = val),
+                _togglePauseDb,
               ),
               const Divider(color: Colors.white10, height: 24),
               Row(
@@ -518,23 +635,46 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: isBackingUp ? null : () async {
-                      setState(() => isBackingUp = true);
-                      await Future.delayed(const Duration(seconds: 2));
-                      if (mounted) {
-                        setState(() => isBackingUp = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('System Backup Completed Successfully.'), backgroundColor: Colors.green),
-                        );
-                      }
+                    onPressed: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupRestorePage()));
                     },
                     style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.adminPrimary), foregroundColor: AppTheme.adminPrimary),
-                    icon: isBackingUp
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.adminPrimary))
-                        : const Icon(Icons.save_alt, size: 18),
-                    label: Text(isBackingUp ? 'Backing Up...' : 'Backup'),
+                    icon: const Icon(Icons.security_rounded, size: 18),
+                    label: const Text('Open DB Backup'),
                   ),
                 ],
+              ),
+              const Divider(color: Colors.white10, height: 24),
+              OutlinedButton(
+                onPressed: () async {
+                  try {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Migrating...')));
+                    final dbs = Databases(_client);
+                    final res = await dbs.listDocuments(
+                        databaseId: AppwriteConstants.databaseId,
+                        collectionId: AppwriteConstants.profilesCollection,
+                        queries: [Query.equal('role', 'student'), Query.limit(500)]
+                    );
+                    for(var doc in res.documents) {
+                       await dbs.updateDocument(
+                          databaseId: AppwriteConstants.databaseId,
+                          collectionId: AppwriteConstants.profilesCollection,
+                          documentId: doc.$id,
+                          data: {
+                            'class_id': '69b25a3f98d506126b7b',
+                            'year': 4,
+                            'branch': 'CS',
+                            'department': 'CSE',
+                          },
+                       );
+                    }
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Migrated Students Successfully!')));
+                  } catch(e) {
+                    print(e);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  }
+                },
+                child: const Text('Migrate All Students to Test Class (Y4, CS)'),
               ),
             ],
           ),
@@ -593,6 +733,18 @@ class _AdminDashboardState extends ConsumerState<AdminDashboard> {
             Expanded(child: _buildGridItem('Leaves &\nApprovals', Icons.assignment_return, Colors.blueAccent, () {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLeavePage()));
             })),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildGridItem('Departments', Icons.account_balance, Colors.deepPurpleAccent, () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageDepartmentsPage()));
+            })),
+            const SizedBox(width: 16),
+            Expanded(child: const SizedBox()),
+            const SizedBox(width: 16),
+            Expanded(child: const SizedBox()),
           ],
         ),
       ],

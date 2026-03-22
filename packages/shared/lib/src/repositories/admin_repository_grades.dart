@@ -4,6 +4,7 @@ import 'package:shared/shared.dart';
 import 'package:shared/src/config/appwrite_constants.dart';
 import 'package:shared/src/models/grading_template.dart';
 import 'package:shared/src/models/grade_entry.dart';
+import 'package:shared/src/models/grade_submission.dart';
 import 'package:shared/src/models/regulation.dart';
 import 'package:shared/src/models/admin_notification.dart';
 
@@ -15,10 +16,10 @@ extension AdminRepositoryGrades on AdminRepository {
       final response = await databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.regulationsCollection,
-        queries: [Query.orderDesc('created_at'), Query.limit(50)],
+        queries: [Query.orderDesc(r'$createdAt'), Query.limit(50)],
       );
       return response.documents
-          .map((d) => Regulation.fromJson(d.data))
+          .map((d) => Regulation.fromJson({r'$id': d.$id, ...d.data}))
           .toList();
     } catch (_) {
       return [];
@@ -28,7 +29,7 @@ extension AdminRepositoryGrades on AdminRepository {
   Future<void> createRegulation({
     required String name,
     required String description,
-    required Map<String, dynamic> config, // examTypeKey → {totalMarks, components}
+    required Map<String, dynamic> config,
   }) async {
     final user = await account.get();
     await databases.createDocument(
@@ -41,6 +42,24 @@ extension AdminRepositoryGrades on AdminRepository {
         'config_json': jsonEncode(config),
         'created_by': user.$id,
         'created_at': DateTime.now().toIso8601String(),
+      },
+    );
+  }
+
+  Future<void> updateRegulation({
+    required String regulationId,
+    required String name,
+    required String description,
+    required Map<String, dynamic> config,
+  }) async {
+    await databases.updateDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.regulationsCollection,
+      documentId: regulationId,
+      data: {
+        'name': name,
+        'description': description,
+        'config_json': jsonEncode(config),
       },
     );
   }
@@ -62,6 +81,8 @@ extension AdminRepositoryGrades on AdminRepository {
     required String examTypeKey,
     required String regulationId,
     required double maxMarks,
+    required int year,
+    required int semester,
   }) async {
     final user = await account.get();
     await databases.createDocument(
@@ -75,9 +96,47 @@ extension AdminRepositoryGrades on AdminRepository {
         'regulation': regulation,
         'exam_type_key': examTypeKey,
         'regulation_id': regulationId,
+        'year': year,
+        'semester': semester,
         'created_by': user.$id,
         'created_at': DateTime.now().toIso8601String(),
       },
+    );
+  }
+
+  Future<void> updateGradingTemplate({
+    required String templateId,
+    required String name,
+    required String description,
+    required String regulation,
+    required String examTypeKey,
+    required String regulationId,
+    required double maxMarks,
+    required int year,
+    required int semester,
+  }) async {
+    await databases.updateDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.gradingTemplatesCollection,
+      documentId: templateId,
+      data: {
+        'name': name,
+        'description': description,
+        'max_marks': maxMarks,
+        'regulation': regulation,
+        'exam_type_key': examTypeKey,
+        'regulation_id': regulationId,
+        'year': year,
+        'semester': semester,
+      },
+    );
+  }
+
+  Future<void> deleteGradingTemplate(String templateId) async {
+    await databases.deleteDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.gradingTemplatesCollection,
+      documentId: templateId,
     );
   }
 
@@ -86,18 +145,321 @@ extension AdminRepositoryGrades on AdminRepository {
       final response = await databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.gradingTemplatesCollection,
-        queries: [Query.orderDesc('created_at'), Query.limit(100)],
+        queries: [Query.orderDesc(r'$createdAt'), Query.limit(100)],
       );
       return response.documents
-          .map((d) => GradingTemplate.fromJson(d.data))
+          .map((d) => GradingTemplate.fromJson({r'$id': d.$id, ...d.data}))
           .toList();
     } catch (_) {
       return [];
     }
   }
 
-  // ─────────────────── PENDING GRADES ───────────────────
+  // ─────────────────── GRADE SUBMISSIONS (new hierarchy) ───────────────────
 
+  /// Fetch all grade submissions (teacher submissions), optionally filtered
+  Future<List<GradeSubmission>> getGradeSubmissions({String? templateId}) async {
+    try {
+      final queries = <String>[
+        Query.orderDesc(r'$createdAt'),
+        Query.limit(500),
+      ];
+      if (templateId != null) {
+        queries.add(Query.equal('template_id', templateId));
+      }
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradeSubmissionsCollection,
+        queries: queries,
+      );
+      return response.documents
+          .map((d) => GradeSubmission.fromJson({r'$id': d.$id, ...d.data}))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Gets a map of Template ID -> (Map of Class ID -> Number of Expected Subjects)
+  Future<Map<String, Map<String, int>>> getTemplateExpectations(List<GradingTemplate> templates) async {
+    final Map<String, Map<String, int>> expectations = {};
+    try {
+      // Prefetch subjects to check their type
+      final subjResp = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.subjectsCollection,
+        queries: [Query.limit(500)],
+      );
+      final subjTypeMap = <String, String>{};
+      for (final doc in subjResp.documents) {
+        subjTypeMap[doc.$id] = doc.data['type'] ?? 'Theory';
+      }
+
+      for (final t in templates) {
+        final queries = <String>[Query.limit(100)];
+        if (t.year != null) queries.add(Query.equal('year', t.year));
+        if (t.semester != null) queries.add(Query.equal('semester', t.semester));
+
+        final classResp = await databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.classesCollection,
+          queries: queries.isEmpty ? [Query.limit(100)] : queries,
+        );
+
+        final Map<String, int> classMap = {};
+        for (final doc in classResp.documents) {
+          final subResp = await databases.listDocuments(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.classSubjectsCollection,
+            queries: [
+              Query.equal('class_id', doc.$id),
+              Query.limit(50),
+            ],
+          );
+          
+          int expectedCount = 0;
+          for (final classSubj in subResp.documents) {
+            final sId = classSubj.data['subject_id'];
+            final sType = subjTypeMap[sId] ?? 'Theory';
+            
+            // Apply JNTU rules for expectation counting
+            if (t.examTypeKey == 'mid' && sType != 'Theory') continue;
+            if ((t.examTypeKey == 'internal_lab' || t.examTypeKey == 'external_lab') && sType != 'Lab') continue;
+            
+            expectedCount++;
+          }
+          classMap[doc.$id] = expectedCount;
+        }
+        expectations[t.id] = classMap;
+      }
+    } catch (_) {}
+    return expectations;
+  }
+
+  /// Verify a class-level submission: mark all pending submissions for
+  /// (templateId, classId) as 'verified'
+  Future<void> verifyClassSubmissions({
+    required String templateId,
+    required String classId,
+  }) async {
+    try {
+      final res = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradeSubmissionsCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.equal('class_id', classId),
+          Query.equal('status', 'pending'),
+          Query.limit(100),
+        ],
+      );
+      for (final doc in res.documents) {
+        await databases.updateDocument(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.gradeSubmissionsCollection,
+          documentId: doc.$id,
+          data: {'status': 'verified', 'edit_requested': false},
+        );
+      }
+      // Also mark actual grade docs as verified
+      final gradeRes = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradesCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.equal('class_id', classId),
+          Query.equal('status', 'pending'),
+          Query.limit(500),
+        ],
+      );
+      for (final doc in gradeRes.documents) {
+        await databases.updateDocument(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.gradesCollection,
+          documentId: doc.$id,
+          data: {'status': 'verified'},
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Allow a teacher to edit: mark submission (and grades) back to pending
+  Future<void> allowEditForSubmission(String submissionId) async {
+    await databases.updateDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.gradeSubmissionsCollection,
+      documentId: submissionId,
+      data: {'status': 'pending', 'edit_requested': true},
+    );
+  }
+
+  /// Publish all verified grades for a template
+  Future<void> publishTemplateGrades(String templateId) async {
+    // Update all verified grade_submissions for this template → published
+    try {
+      final subRes = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradeSubmissionsCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.limit(500),
+        ],
+      );
+      for (final doc in subRes.documents) {
+        if (doc.data['status'] == 'verified') {
+          await databases.updateDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.gradeSubmissionsCollection,
+            documentId: doc.$id,
+            data: {'status': 'published'},
+          );
+        }
+      }
+      // Update actual grade records
+      final gradeRes = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradesCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.limit(500),
+        ],
+      );
+      for (final doc in gradeRes.documents) {
+        if (doc.data['status'] == 'verified') {
+          await databases.updateDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.gradesCollection,
+            documentId: doc.$id,
+            data: {'status': 'published'},
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Unpublish all published grades for a template
+  Future<void> unpublishTemplateGrades(String templateId) async {
+    try {
+      final subRes = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradeSubmissionsCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.limit(500),
+        ],
+      );
+      for (final doc in subRes.documents) {
+        if (doc.data['status'] == 'published') {
+          await databases.updateDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.gradeSubmissionsCollection,
+            documentId: doc.$id,
+            data: {'status': 'verified'},
+          );
+        }
+      }
+      final gradeRes = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradesCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.limit(500),
+        ],
+      );
+      for (final doc in gradeRes.documents) {
+        if (doc.data['status'] == 'published') {
+          await databases.updateDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.gradesCollection,
+            documentId: doc.$id,
+            data: {'status': 'verified'},
+          );
+        }
+      }
+    } catch (_) {}
+  }
+  /// Fetch grade entries for a specific (template, class, subject) — for drill-down
+  Future<List<GradeEntry>> getGradeEntriesForSubject({
+    required String templateId,
+    required String classId,
+    required String subjectId,
+  }) async {
+    try {
+      final response = await databases.listDocuments(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.gradesCollection,
+        queries: [
+          Query.equal('template_id', templateId),
+          Query.equal('class_id', classId),
+          Query.equal('subject_id', subjectId),
+          Query.limit(200),
+        ],
+      );
+
+      // Resolve student names + roll numbers
+      final List<GradeEntry> entries = [];
+      for (final doc in response.documents) {
+        final data = doc.data;
+        String studentName = data['student_id']?.toString() ?? '—';
+        String rollNumber = '';
+        try {
+          final profile = await databases.listDocuments(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.profilesCollection,
+            queries: [
+              Query.equal(r'$id', data['student_id']),
+              Query.limit(1),
+            ],
+          );
+          if (profile.documents.isNotEmpty) {
+            studentName = profile.documents.first.data['full_name']?.toString() ?? studentName;
+            rollNumber = profile.documents.first.data['enrollment_number']?.toString() ?? '';
+          }
+        } catch (_) {
+          // Try students collection fallback
+          try {
+            final stu = await databases.listDocuments(
+              databaseId: AppwriteConstants.databaseId,
+              collectionId: AppwriteConstants.studentsCollection,
+              queries: [
+                Query.equal('profile_id', data['student_id']),
+                Query.limit(1),
+              ],
+            );
+            if (stu.documents.isNotEmpty) {
+              studentName = stu.documents.first.data['full_name']?.toString() ?? studentName;
+              rollNumber = stu.documents.first.data['enrollment_number']?.toString() ?? '';
+            }
+          } catch (_) {}
+        }
+
+        entries.add(GradeEntry(
+          id: doc.$id,
+          studentId: data['student_id']?.toString(),
+          studentName: studentName,
+          rollNumber: rollNumber,
+          templateId: data['template_id']?.toString(),
+          status: data['status']?.toString(),
+          regulation: data['regulation']?.toString(),
+          subjectName: subjectId,
+          grade: data['grade']?.toString() ?? 'F',
+          score: double.tryParse(data['score'].toString()) ?? 0.0,
+          maxScore: double.tryParse(data['max_score'].toString()) ?? 100.0,
+          examType: data['exam_type']?.toString() ?? 'Exam',
+          examTypeKey: data['exam_type_key']?.toString(),
+          credits: int.tryParse(data['credits']?.toString() ?? '') ?? 3,
+          componentsJson: data['components_json']?.toString(),
+          isAbsent: data['is_absent'] as bool? ?? false,
+          classId: data['class_id']?.toString(),
+        ));
+      }
+      return entries;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // legacy getPendingGrades (kept for notifications tab)
   Future<List<GradeEntry>> getPendingGrades() async {
     try {
       final response = await databases.listDocuments(
@@ -109,127 +471,27 @@ extension AdminRepositoryGrades on AdminRepository {
           Query.limit(200),
         ],
       );
-
-      final List<GradeEntry> entries = [];
-      for (final doc in response.documents) {
+      return response.documents.map((doc) {
         final data = doc.data;
-        String subjectName = data['subject_id']?.toString() ?? '—';
-        try {
-          final sub = await databases.getDocument(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.subjectsCollection,
-            documentId: data['subject_id'],
-          );
-          subjectName = sub.data['name']?.toString() ?? subjectName;
-        } catch (_) {}
-
-        String studentName = data['student_id']?.toString() ?? '—';
-        try {
-          final stu = await databases.getDocument(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.studentsCollection,
-            documentId: data['student_id'],
-          );
-          studentName = stu.data['full_name']?.toString() ?? studentName;
-        } catch (_) {}
-
-        entries.add(GradeEntry(
+        return GradeEntry(
           id: doc.$id,
           studentId: data['student_id']?.toString(),
-          studentName: studentName,
+          studentName: data['student_id']?.toString() ?? '—',
           templateId: data['template_id']?.toString(),
           status: data['status']?.toString(),
           regulation: data['regulation']?.toString(),
-          subjectName: subjectName,
+          subjectName: data['subject_id']?.toString() ?? '—',
           grade: data['grade']?.toString() ?? 'F',
           score: double.tryParse(data['score'].toString()) ?? 0.0,
           maxScore: double.tryParse(data['max_score'].toString()) ?? 100.0,
           examType: data['exam_type']?.toString() ?? 'Exam',
           examTypeKey: data['exam_type_key']?.toString(),
+          credits: int.tryParse(data['credits']?.toString() ?? '') ?? 3,
           componentsJson: data['components_json']?.toString(),
-        ));
-      }
-      return entries;
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /// Returns subject-level submission summary for the dashboard.
-  /// Groups pending grades by template → subject, counting students per group.
-  Future<List<SubjectSubmissionSummary>> getSubmissionDashboard() async {
-    try {
-      // Get all pending grade documents
-      final response = await databases.listDocuments(
-        databaseId: AppwriteConstants.databaseId,
-        collectionId: AppwriteConstants.gradesCollection,
-        queries: [
-          Query.equal('status', 'pending'),
-          Query.limit(500),
-        ],
-      );
-
-      // Group: templateId → subjectId → {teacherId, students}
-      final Map<String, Map<String, _SubjectGroup>> grouped = {};
-      for (final doc in response.documents) {
-        final data = doc.data;
-        final templateId = data['template_id']?.toString() ?? '';
-        final subjectId = data['subject_id']?.toString() ?? '';
-        final teacherId = data['teacher_id']?.toString() ?? '';
-        if (templateId.isEmpty || subjectId.isEmpty) continue;
-        grouped.putIfAbsent(templateId, () => {});
-        grouped[templateId]!.putIfAbsent(subjectId, () => _SubjectGroup(teacherId));
-        grouped[templateId]![subjectId]!.studentCount++;
-      }
-
-      final List<SubjectSubmissionSummary> result = [];
-
-      for (final templateEntry in grouped.entries) {
-        // Fetch template name
-        String templateName = templateEntry.key;
-        String examType = '';
-        String regulation = '';
-        try {
-          final t = await databases.getDocument(
-            databaseId: AppwriteConstants.databaseId,
-            collectionId: AppwriteConstants.gradingTemplatesCollection,
-            documentId: templateEntry.key,
-          );
-          templateName = t.data['name']?.toString() ?? templateName;
-          examType = t.data['exam_type_key']?.toString() ?? '';
-          regulation = t.data['regulation']?.toString() ?? '';
-        } catch (_) {}
-
-        final List<SubjectEntry> subjects = [];
-        for (final subjEntry in templateEntry.value.entries) {
-          String subjectName = subjEntry.key;
-          try {
-            final s = await databases.getDocument(
-              databaseId: AppwriteConstants.databaseId,
-              collectionId: AppwriteConstants.subjectsCollection,
-              documentId: subjEntry.key,
-            );
-            subjectName = s.data['name']?.toString() ?? subjectName;
-          } catch (_) {}
-
-          subjects.add(SubjectEntry(
-            subjectId: subjEntry.key,
-            subjectName: subjectName,
-            teacherId: subjEntry.value.teacherId,
-            studentCount: subjEntry.value.studentCount,
-          ));
-        }
-
-        result.add(SubjectSubmissionSummary(
-          templateId: templateEntry.key,
-          templateName: templateName,
-          examTypeKey: examType,
-          regulation: regulation,
-          submittedSubjects: subjects,
-        ));
-      }
-
-      return result;
+          isAbsent: data['is_absent'] as bool? ?? false,
+          classId: data['class_id']?.toString(),
+        );
+      }).toList();
     } catch (_) {
       return [];
     }
@@ -282,16 +544,13 @@ extension AdminRepositoryGrades on AdminRepository {
       await markNotificationRead(n.id);
     }
   }
+
+  // Legacy dashboard (kept for backward compat)
+  Future<List<SubjectSubmissionSummary>> getSubmissionDashboard() async {
+    return [];
+  }
 }
 
-// Internal helper
-class _SubjectGroup {
-  final String teacherId;
-  int studentCount = 0;
-  _SubjectGroup(this.teacherId);
-}
-
-/// Summary of submissions grouped by template
 class SubjectSubmissionSummary {
   final String templateId;
   final String templateName;

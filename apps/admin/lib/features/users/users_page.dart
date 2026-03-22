@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 import 'add_user_page.dart';
 import 'user_details_page.dart';
+import '../shell/admin_shell.dart';
 
 class UsersPage extends ConsumerStatefulWidget {
   const UsersPage({super.key});
@@ -56,24 +57,7 @@ class _UsersPageState extends ConsumerState<UsersPage> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('User Management', style: TextStyle(color: Colors.white)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white54,
-          indicatorColor: AppTheme.neonCyan,
-          tabs: const [
-            Tab(text: 'Students'),
-            Tab(text: 'Staff'),
-            Tab(text: 'Admins'),
-          ],
-        ),
-      ),
+      backgroundColor: AppTheme.backgroundDark,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 90),
         child: FloatingActionButton.extended(
@@ -85,27 +69,96 @@ class _UsersPageState extends ConsumerState<UsersPage> with SingleTickerProvider
           label: const Text('Add User', style: TextStyle(color: Colors.white)),
         ),
       ),
-      body: FutureBuilder<List<AppUser>>(
-        future: _usersFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final users = snapshot.data ?? [];
-          
-          final students = users.where((u) => u.role == 'student').toList();
-          final staff = users.where((u) => u.role == 'teacher').toList();
-          final admins = users.where((u) => u.role == 'admin').toList();
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: FutureBuilder<List<AppUser>>(
+                future: _usersFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator(color: AppTheme.adminPrimary));
+                  }
+                  final users = snapshot.data ?? [];
+                  
+                  final students = users.where((u) => u.role == 'student').toList();
+                  final staff = users.where((u) => u.role == 'teacher').toList();
+                  final admins = users.where((u) => u.role == 'admin').toList();
 
-          return TabBarView(
+                  return TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildUserList(students),
+                      _buildUserList(staff),
+                      _buildUserList(admins),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.adminPrimary.withOpacity(0.9),
+            AppTheme.adminPrimary.withOpacity(0.6),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 16, left: 8, right: 16, bottom: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () {
+                    if (Navigator.canPop(context)) {
+                      Navigator.pop(context);
+                    } else {
+                      final shellState = context.findAncestorStateOfType<AdminShellState>();
+                      shellState?.setTab(1);
+                    }
+                  },
+                ),
+                const Icon(Icons.people_alt, color: Colors.white, size: 28),
+                const SizedBox(width: 12),
+                const Text('USER MANAGEMENT', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+              ],
+            ),
+          ),
+          TabBar(
             controller: _tabController,
-            children: [
-              _buildUserList(students),
-              _buildUserList(staff),
-              _buildUserList(admins),
+            indicatorColor: AppTheme.neonCyan,
+            indicatorWeight: 3,
+            labelColor: AppTheme.neonCyan,
+            unselectedLabelColor: Colors.white60,
+            labelStyle: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
+            tabs: const [
+              Tab(text: 'STUDENTS'),
+              Tab(text: 'STAFF'),
+              Tab(text: 'ADMINS'),
             ],
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -115,7 +168,7 @@ class _UsersPageState extends ConsumerState<UsersPage> with SingleTickerProvider
       return const Center(child: Text('No users in this category', style: TextStyle(color: Colors.grey)));
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 120),
       itemCount: users.length,
       separatorBuilder: (c, i) => const SizedBox(height: 12),
       itemBuilder: (context, index) {

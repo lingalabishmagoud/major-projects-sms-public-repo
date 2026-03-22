@@ -19,8 +19,9 @@ class _ManageTeachersPageState extends State<ManageTeachersPage> {
   String? _filterStaffType;
   late final Databases _databases;
 
-  final List<String> _departments = ['All', 'CSE', 'DS', 'CS', 'AIML'];
   final List<String> _staffTypes = ['Teaching Staff', 'Non-Teaching Staff'];
+  List<String> _departmentNames = ['CSE', 'DS', 'CS', 'AIML'];
+  List<String> get _departments => ['All', ..._departmentNames];
 
   @override
   void initState() {
@@ -35,6 +36,19 @@ class _ManageTeachersPageState extends State<ManageTeachersPage> {
   Future<void> _loadTeachers() async {
     setState(() => _loading = true);
     try {
+      // Fetch departments first
+      try {
+        final dRes = await _databases.listDocuments(
+          databaseId: AppwriteConstants.databaseId,
+          collectionId: AppwriteConstants.departmentsCollection,
+          queries: [Query.limit(100)],
+        );
+        final names = dRes.documents.map((d) => (d.data['code'] ?? d.data['name']).toString()).toSet().toList();
+        if (names.isNotEmpty) {
+          _departmentNames = names;
+        }
+      } catch (_) {}
+
       final response = await _databases.listDocuments(
         databaseId: AppwriteConstants.databaseId,
         collectionId: AppwriteConstants.profilesCollection,
@@ -74,7 +88,7 @@ class _ManageTeachersPageState extends State<ManageTeachersPage> {
     final nameController = TextEditingController(text: teacher['full_name'] ?? '');
     String? selectedDept = teacher['department'];
     String? selectedStaffType = teacher['staff_type'];
-    final departments = ['CSE', 'DS', 'CS', 'AIML'];
+    final departments = _departmentNames;
     final staffTypes = ['Teaching Staff', 'Non-Teaching Staff'];
 
     await showDialog(
