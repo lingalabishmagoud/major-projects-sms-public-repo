@@ -1,0 +1,64 @@
+@startuml Fig_6.5_Usecase_Diagram
+left to right direction
+skinparam packageStyle rectangle
+skinparam monochrome true
+
+actor "Student" as std
+actor "Teacher" as tch
+actor "Administrator" as adm
+
+rectangle "Student Management System (SMS)" {
+  
+  usecase "Register/Login" as UC1
+  usecase "View Timetable" as UC2
+  
+  usecase "Scan QR Attendance" as UC3
+  usecase "View Attendance Percentage" as UC4
+  usecase "View Grades & Analytics" as UC5
+  usecase "Take Timed Quiz" as UC6
+  usecase "Send Anonymous Feedback" as UC7
+  usecase "Request Leave/Gate Pass" as UC8
+
+  usecase "Generate QR Session" as UC9
+  usecase "Monitor Live Attendance" as UC10
+  usecase "Enter/Upload Grades" as UC11
+  usecase "Create Quiz" as UC12
+  usecase "Upload Study Material" as UC13
+
+  usecase "Manage Users & Access" as UC14
+  usecase "Configure Timetables" as UC15
+  usecase "Publish Announcements" as UC16
+  usecase "Review Leave Requests" as UC17
+  usecase "Manage Library Catalog" as UC18
+  usecase "Master Override (Kill Switch)" as UC19
+
+}
+
+std --> UC1
+tch --> UC1
+adm --> UC1
+
+std --> UC2
+tch --> UC2
+
+std --> UC3
+std --> UC4
+std --> UC5
+std --> UC6
+std --> UC7
+std --> UC8
+
+tch --> UC9
+tch --> UC10
+tch --> UC11
+tch --> UC12
+tch --> UC13
+
+adm --> UC14
+adm --> UC15
+adm --> UC16
+adm --> UC17
+adm --> UC18
+adm --> UC19
+
+@enduml

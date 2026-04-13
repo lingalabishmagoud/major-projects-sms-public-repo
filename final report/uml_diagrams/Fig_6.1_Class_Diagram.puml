@@ -1,0 +1,100 @@
+@startuml Fig_6.1_Class_Diagram
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam roundcorner 10
+hide empty members
+
+class AppUser {
+  + String id
+  + String name
+  + String email
+  + String role
+  + String avatarUrl
+  + String branchId
+  + String departmentId
+  + DateTime createdAt
+  + DateTime updatedAt
+  + toMap(): Map<String, dynamic>
+  + {static} fromMap(Map<String, dynamic>): AppUser
+}
+
+class Student {
+  + String rollNumber
+  + String currentSemester
+  + String currentSection
+  + bool get isEligibleForPlacements()
+  + {static} calculateCGPA(List<GradeEntry>): double
+}
+
+class Teacher {
+  + String employeeId
+  + String designation
+  + List<String> assignedSubjectIds
+  + getWorkloadHours(): int
+}
+
+class Admin {
+  + String adminRoleLevel
+  + bool canManageUsers
+  + bool hasKillSwitchAccess
+}
+
+class AttendanceRecord {
+  + String id
+  + String studentId
+  + String sessionId
+  + DateTime scanTime
+  + bool isValid
+  + String locationData
+  + toMap(): Map<String, dynamic>
+}
+
+class AttendanceSession {
+  + String id
+  + String teacherId
+  + String subjectId
+  + String classId
+  + DateTime startTime
+  + DateTime endTime
+  + String qrCodeSeed
+  + bool isActive
+}
+
+class GradeEntry {
+  + String id
+  + String studentId
+  + String subjectId
+  + String examType
+  + double marksObtained
+  + double totalMarks
+  + DateTime entryDate
+}
+
+class Subject {
+  + String id
+  + String subjectCode
+  + String subjectName
+  + int credits
+  + String departmentId
+}
+
+class ClassGroup {
+  + String id
+  + String branchId
+  + String semester
+  + String section
+}
+
+AppUser <|-- Student
+AppUser <|-- Teacher
+AppUser <|-- Admin
+
+AttendanceSession "1" *-- "many" AttendanceRecord : contains
+AttendanceRecord "many" -- "1" Student : records for
+AttendanceSession "many" -- "1" Teacher : created by
+GradeEntry "many" -- "1" Student : belongs to
+GradeEntry "many" -- "1" Subject : recorded for
+AttendanceSession "many" -- "1" Subject : is for
+Teacher "many" -- "many" Subject : manages
+
+@enduml

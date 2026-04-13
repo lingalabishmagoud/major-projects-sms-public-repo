@@ -1,0 +1,57 @@
+@startuml Fig_6.6_Control_Flow_Diagram
+skinparam monochrome true
+
+start
+:User Opens App;
+if (Is Authenticated?) then (Yes)
+  if (Role == Admin?) then (Yes)
+    :Load Admin Dashboard;
+    :Fetch System Statistics;
+    fork
+      :Manage Users Workflow;
+    fork again
+      :Manage Timetable;
+    fork again
+      :Broadcast Announcements;
+    end fork
+  elseif (Role == Teacher?) then (Yes)
+    :Load Teacher Dashboard;
+    :Fetch Assigned Classes;
+    if (Start Attendance?) then (Yes)
+      :Create Session Record;
+      :Show QR Code on Screen;
+      :Establish WebSocket Listener;
+      while (Session Active?)
+        :Listen for 'AttendanceRecord' Event;
+        :Update UI Realtime;
+      endwhile (Teacher closes session)
+      :Mark Session inactive;
+    else (No)
+      :Manage Grades/Materials;
+    endif
+  else (Student)
+    :Load Student Dashboard;
+    :Fetch Personal Profile;
+    :Fetch Current Attendance %;
+    if (Tap Scanner?) then (Yes)
+      :Open Camera Preview;
+      :Decode QR String;
+      :Send Scan Payload API;
+      if (Scan Successful?) then (Yes)
+        :Show Success Animation;
+      else (No)
+        :Show Error Feedback;
+      endif
+    else (No)
+      :View Modules (Library, Quiz, Timetable);
+    endif
+  endif
+else (No)
+  :Show Login Screen;
+  :Input Credentials (OAuth/Email);
+  :Fetch Role Data;
+  :Persist Auth State;
+endif
+stop
+
+@enduml

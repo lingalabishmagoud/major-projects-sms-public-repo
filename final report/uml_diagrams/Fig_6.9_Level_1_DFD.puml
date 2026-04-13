@@ -1,0 +1,38 @@
+@startuml Fig_6.9_Level_1_DFD
+skinparam monochrome true
+left to right direction
+
+actor "User (Student/Teacher/Admin)" as U
+database "Appwrite Auth\nService" as auth
+database "Appwrite DB\n(Collections)" as db
+database "Appwrite\nRealtime WSS" as realtime
+
+rectangle "1.0 Authentication & Identity" as r1
+rectangle "2.0 Attendance Engine" as r2
+rectangle "3.0 Academic Records (Grades)" as r3
+rectangle "4.0 Communications Hub" as r4
+
+U -> r1 : Provide Credentials (OAuth / Email)
+r1 -> auth : Verifies Token / Issues Session
+auth --> r1 : Returns Session Object
+r1 -> db : Fetch User Role/Profile
+db --> r1 : Profile Document
+r1 --> U : Authenticated Dashboard State
+
+U -> r2 : Send QR Payload (Scan)
+r2 -> db : Check Active Session
+db --> r2 : Valid Session Data
+r2 -> db : Write AttendanceRecord
+db -> realtime : Trigger Table Event
+realtime --> U : WSS Payload (Live Update UI)
+
+U -> r3 : Request Marks Data
+db --> r3 : Return Grade Array
+r3 -> r3 : Compute CGPA / Analytics
+r3 --> U : Render Report Card
+
+U -> r4 : Request Global Announcements
+db --> r4 : Query Published Notifications
+r4 --> U : Displays Feed
+
+@enduml

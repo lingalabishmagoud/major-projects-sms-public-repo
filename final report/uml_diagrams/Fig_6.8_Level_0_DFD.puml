@@ -1,0 +1,20 @@
+@startuml Fig_6.8_Level_0_DFD
+skinparam monochrome true
+left to right direction
+
+actor "Student" as S
+actor "Teacher" as T
+actor "Administrator" as A
+
+rectangle "Student Management System (SMS)" as sys
+
+S --> sys : "Login Credentials, QR Scan Data, Leave Request, Feedback"
+sys --> S : "Dashboard Data, Attendance Status, Timetable, Announcements, Quiz Results"
+
+T --> sys : "Session Init Command, Scan Validations, Grade Data, Study Materials, Quiz Config"
+sys --> T : "Realtime Attendance Feed, Grade Processing Status, Analytics Feed"
+
+A --> sys : "User Provisions, Timetable Schedules, Subject Map, Master Announcements, Leave Approvals"
+sys --> A : "System Health Dashboard, Audit Trails, Usage Statistics, Operation Confirmations"
+
+@enduml

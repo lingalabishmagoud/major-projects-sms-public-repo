@@ -146,6 +146,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         return;
       }
     } catch (e) {
+      if (e is AppwriteException && e.code == 404) {
+        // Automatically create the missing admin profile
+        try {
+          await databases.createDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.profilesCollection,
+            documentId: user.$id,
+            data: {
+              'user_id': user.$id,
+              'email': user.email,
+              'full_name': user.name.isNotEmpty ? user.name : 'New Admin',
+              'role': 'admin',
+              'is_active': true,
+            },
+          );
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const AdminShell()),
+            );
+          }
+          return;
+        } catch (dbError) {
+          await authService.signOut();
+          if (mounted) {
+            _showDialog('Error', 'Failed to auto-create admin profile: $dbError');
+          }
+          return;
+        }
+      }
+      
       await authService.signOut();
       if (mounted) {
         _showDialog('Error', 'Unable to verify your account status. Please contact support.');

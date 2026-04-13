@@ -1,0 +1,55 @@
+@startuml Fig_6.4_Object_Diagram
+skinparam objectAttributeIconSize 0
+skinparam monochrome true
+
+object "admin: AppUser" as objAdmin {
+  id = "admin_001"
+  name = "John Doe"
+  role = "admin"
+  departmentId = "cse_dept_1"
+}
+
+object "student1: Student" as objStudent {
+  id = "st_6247"
+  name = "K. Sri Harshitha"
+  rollNumber = "22N81A6247"
+  currentSemester = "IV"
+  currentSection = "CSE-Cyber"
+}
+
+object "teacher1: Teacher" as objTeacher {
+  id = "tch_001"
+  name = "Mrs. A. Sandhya Rani"
+  designation = "Asst. Professor"
+  employeeId = "EMP1003"
+}
+
+object "session_dbms: AttendanceSession" as objSession {
+  id = "sess_0939_A"
+  subjectId = "sub_cyber_sec"
+  startTime = "10:30 AM"
+  isActive = true
+  qrCodeSeed = "hx729k!"
+}
+
+object "attd_record1: AttendanceRecord" as objAttd {
+  id = "rec_001"
+  studentId = "st_6247"
+  timestamp = "10:34:02 AM"
+  isValid = true
+}
+
+object "subject1: Subject" as objSubject {
+  id = "sub_cyber_sec"
+  subjectName = "Cyber Security Architecture"
+  credits = 4
+}
+
+objAdmin --> objStudent : Manages Enrollment
+objTeacher --> objSession : Creates
+objSession --> objSubject : Links To
+objStudent --> objAttd : Generates
+objAttd --> objSession : References
+objAdmin --> objTeacher : Assigns Subject
+
+@enduml

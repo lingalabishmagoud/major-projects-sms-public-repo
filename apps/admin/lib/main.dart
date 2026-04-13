@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
+import 'package:appwrite/appwrite.dart';
+import 'package:shared/src/config/appwrite_constants.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/admin_shell.dart';
 
@@ -51,8 +53,38 @@ class _AuthGateState extends ConsumerState<AuthGate> {
 
   Future<void> _checkSession() async {
     final authService = ref.read(authServiceProvider);
+    bool isValid = false;
+
     final loggedIn = await authService.isLoggedIn;
-    if (mounted) ref.read(authStateProvider.notifier).state = loggedIn;
+    if (loggedIn) {
+      final user = await authService.getCurrentUser();
+      if (user != null) {
+        try {
+          final client = Client()
+              .setEndpoint(AppwriteConstants.endpoint)
+              .setProject(AppwriteConstants.projectId);
+          final databases = Databases(client);
+
+          final profile = await databases.getDocument(
+            databaseId: AppwriteConstants.databaseId,
+            collectionId: AppwriteConstants.profilesCollection,
+            documentId: user.$id,
+          );
+
+          if (profile.data['role'] == 'admin') {
+            isValid = true;
+          } else {
+            await authService.signOut();
+          }
+        } catch (e) {
+          await authService.signOut();
+        }
+      } else {
+        await authService.signOut();
+      }
+    }
+
+    if (mounted) ref.read(authStateProvider.notifier).state = isValid;
   }
 
   @override

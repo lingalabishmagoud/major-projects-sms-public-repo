@@ -101,10 +101,10 @@ class AdminRepository {
       collectionId: AppwriteConstants.profilesCollection,
       documentId: user.$id,
       data: {
+        'user_id': user.$id,
         'email': email,
         'full_name': fullName,
         'role': role,
-        'sub_role': 'none',
         'is_active': true,
       },
     );

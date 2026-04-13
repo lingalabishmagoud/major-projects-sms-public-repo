@@ -1,5 +1,7 @@
 # Student Management System
 
+## About Our Project
+
 > **Empowering institutions, connecting educators, and inspiring students through a unified and seamless educational platform.**
 
 The Student Management System is a comprehensive platform built to streamline the daily operations of educational institutions. It features dedicated applications for administrators, teachers, and students, all operating from a single, centralized backend to ensure real-time data synchronization and efficiency.

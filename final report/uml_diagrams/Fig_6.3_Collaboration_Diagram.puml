@@ -1,0 +1,29 @@
+@startuml Fig_6.3_Collaboration_Diagram
+skinparam monochrome true
+
+actor Student as "Student"
+actor Teacher as "Teacher"
+node StudentApp as "Student Application"
+node TeacherApp as "Teacher Application"
+node AppwriteCloud as "Appwrite Backend"
+database Col_Sessions as "Sessions Collection"
+database Col_Attendance as "Attendance Collection"
+
+Teacher -> TeacherApp : 1. Initiates Session
+TeacherApp -> AppwriteCloud : 2. Push Session Details
+AppwriteCloud -> Col_Sessions : 3. Save Document
+AppwriteCloud --> TeacherApp : 4. Returns QRCode Data
+
+Student -> StudentApp : 5. Opens Scanner
+StudentApp -> TeacherApp : 6. Scans QR Code (Optical Link)
+StudentApp -> AppwriteCloud : 7. Submit Attendance Request
+
+AppwriteCloud -> Col_Sessions : 8. Verify Session is Active
+Col_Sessions --> AppwriteCloud : 9. Session OK
+AppwriteCloud -> Col_Attendance : 10. Record Presence
+Col_Attendance --> AppwriteCloud : 11. Saved
+
+AppwriteCloud --> StudentApp : 12. Success Confirmation
+AppwriteCloud -->> TeacherApp : 13. WSS Push Event (New Student Name)
+
+@enduml

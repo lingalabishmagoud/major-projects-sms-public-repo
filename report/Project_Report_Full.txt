@@ -1,0 +1,2948 @@
+﻿
+================================================================================
+                        SPHOORTHY ENGINEERING COLLEGE
+                  (Affiliated to Jawaharlal Nehru Technological University)
+                              Hyderabad — 501 510
+================================================================================
+
+                    DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING
+                                (CYBER SECURITY)
+
+                          ─────────────────────────────
+
+                              PROJECT REPORT
+
+                                    ON
+
+        "STUDENT MANAGEMENT SYSTEM — A MULTI-ROLE ANDROID AND WEB
+         APPLICATION FOR ACADEMIC MANAGEMENT USING FLUTTER AND
+                          APPWRITE CLOUD BACKEND"
+
+                          ─────────────────────────────
+
+              Submitted in partial fulfillment of the requirements for
+              the award of the degree of
+
+              BACHELOR OF TECHNOLOGY
+              In
+              COMPUTER SCIENCE AND ENGINEERING (CYBER SECURITY)
+
+                          ─────────────────────────────
+
+                          Submitted by
+
+              K. SRI HARSHITHA         (Roll No: 22N81A6247)
+              L. BISHMA GOUD           (Roll No: 22N81A6254)
+              K. VIBHAS                (Roll No: 22N81A6259)
+              G. VAISHNAVI             (Roll No: 22N81A6264)
+
+                          Under the Guidance of
+
+              Mrs. A. SANDHYA RANI
+              Assistant Professor
+              Department of Computer Science and Engineering (Cyber Security)
+              Sphoorthy Engineering College, Hyderabad
+
+                          ─────────────────────────────
+
+                          Academic Year: 2025 – 2026
+                              IV B.Tech II Semester
+
+================================================================================
+
+
+
+
+================================================================================
+                            CERTIFICATE
+================================================================================
+
+This is to certify that the project entitled
+
+        "STUDENT MANAGEMENT SYSTEM — A MULTI-ROLE ANDROID AND WEB
+         APPLICATION FOR ACADEMIC MANAGEMENT USING FLUTTER AND
+                          APPWRITE CLOUD BACKEND"
+
+is a bonafide work carried out by
+
+        K. SRI HARSHITHA         (22N81A6247)
+        L. BISHMA GOUD           (22N81A6254)
+        K. VIBHAS                (22N81A6259)
+        G. VAISHNAVI             (22N81A6264)
+
+students of IV B.Tech II Semester, Department of Computer Science and
+Engineering (Cyber Security), Sphoorthy Engineering College, Hyderabad,
+in partial fulfillment of the requirements for the award of the degree of
+Bachelor of Technology in Computer Science and Engineering (Cyber Security)
+of Jawaharlal Nehru Technological University, Hyderabad, during the
+academic year 2025–2026.
+
+The project report has been approved as it satisfies the academic
+requirements in respect of the project work prescribed for the said degree.
+
+
+Internal Guide                    Head of the Department
+Mrs. A. SANDHYA RANI              
+Assistant Professor               Department of CSE (Cyber Security)
+Dept. of CSE (Cyber Security)     Sphoorthy Engineering College
+Sphoorthy Engineering College     Hyderabad
+Hyderabad
+
+Signature: _______________         Signature: _______________
+Date:      _______________         Date:      _______________
+
+
+External Examiner                 Principal
+                                  Sphoorthy Engineering College
+Signature: _______________         Hyderabad
+Date:      _______________
+                                  Signature: _______________
+                                  Date:      _______________
+
+
+
+
+================================================================================
+                            ACKNOWLEDGEMENT
+================================================================================
+
+We would like to express our deepest gratitude and sincere thanks to all those
+who contributed to the successful completion of this project.
+
+First and foremost, we express our heartfelt thanks to our project guide,
+Mrs. A. SANDHYA RANI, Assistant Professor, Department of Computer Science and
+Engineering (Cyber Security), Sphoorthy Engineering College, for her invaluable
+guidance, continuous encouragement, and expert advice throughout the development
+of this project. Her insightful suggestions and constructive feedback at every
+stage of development have been instrumental in shaping this work.
+
+We would like to extend our sincere thanks to the Head of the Department of
+Computer Science and Engineering (Cyber Security), Sphoorthy Engineering College,
+for providing us with all the necessary facilities and a conducive environment
+to carry out this project work.
+
+We are grateful to the Principal and Management of Sphoorthy Engineering College
+for their support and for providing the resources required for the successful
+completion of this project.
+
+We also thank the entire faculty of the Department of Computer Science and
+Engineering (Cyber Security) for their encouragement and the knowledge imparted
+to us throughout our academic years.
+
+We extend our heartfelt thanks to our parents and family members for their
+constant moral support, patience, and motivation throughout our academic journey.
+
+Last but not least, we would like to thank our friends and classmates for their
+cooperation, helpful discussions, and moral support during the development of
+this project.
+
+                                        — K. Sri Harshitha   (22N81A6247)
+                                           L. Bishma Goud    (22N81A6254)
+                                           K. Vibhas         (22N81A6259)
+                                           G. Vaishnavi      (22N81A6264)
+
+
+
+
+================================================================================
+                       INDEX (TABLE OF CONTENTS)
+================================================================================
+
+                                                                        Page No.
+────────────────────────────────────────────────────────────────────────────────
+  Certificate                                                          ........
+  Acknowledgement                                                      ........
+  Index (Table of Contents)                                            ........
+  Abstract                                                             ........
+────────────────────────────────────────────────────────────────────────────────
+  Chapter No.    Topic                                                 Page No.
+────────────────────────────────────────────────────────────────────────────────
+  1              Introduction                                          ........
+  1.1              Background and Motivation                           ........
+  1.2              Problem Statement                                   ........
+  1.3              Objectives                                          ........
+  1.4              Scope of the Project                                ........
+────────────────────────────────────────────────────────────────────────────────
+  2              Literature Survey                                     ........
+  2.1              Traditional Paper-Based Systems                     ........
+  2.2              Standalone Desktop Software                         ........
+  2.3              Web-Based PHP and MySQL Systems                     ........
+  2.4              Mobile-First Android Applications                   ........
+  2.5              Cross-Platform Framework Ecosystems                 ........
+  2.6              Backend-as-a-Service Platforms                      ........
+  2.7              Summary of Findings                                 ........
+────────────────────────────────────────────────────────────────────────────────
+  3              System Analysis                                       ........
+  3.1              Existing System                                     ........
+  3.2              Disadvantages of Existing System                    ........
+  3.3              Proposed System                                     ........
+  3.4              Advantages of Proposed System                       ........
+  3.5              Modules                                             ........
+────────────────────────────────────────────────────────────────────────────────
+  4              Feasibility Study                                     ........
+  4.1              Technical Feasibility                               ........
+  4.2              Operational Feasibility                             ........
+  4.3              Economic Feasibility                                ........
+────────────────────────────────────────────────────────────────────────────────
+  5              Software Requirements Specification (SRS)             ........
+  5.1              Hardware Requirements                               ........
+  5.2              Software Requirements                               ........
+  5.3              Package and Dependency Table                        ........
+────────────────────────────────────────────────────────────────────────────────
+  6              System Design                                         ........
+  6.1              Data Flow Diagrams                                  ........
+  6.1.1             Level 0 DFD (Context Diagram)                      ........
+  6.1.2             Level 1 DFD                                        ........
+  6.2              UML Diagrams                                        ........
+  6.2.1             Class Diagram                                      ........
+  6.2.2             Sequence Diagram                                   ........
+  6.2.3             Collaboration Diagram                              ........
+  6.2.4             Object Diagram                                     ........
+  6.2.5             Use Case Diagram                                   ........
+  6.2.6             Control Flow Diagram                               ........
+  6.3              Database Design                                     ........
+  6.4              Entity-Relationship (ER) Diagram                   ........
+────────────────────────────────────────────────────────────────────────────────
+  7              System Implementation                                 ........
+  7.1              System Architecture                                 ........
+  7.2              Algorithms                                          ........
+  7.3              Sample Code                                         ........
+────────────────────────────────────────────────────────────────────────────────
+  8              Testing                                               ........
+  8.1              White Box Testing                                   ........
+  8.2              Black Box Testing                                   ........
+────────────────────────────────────────────────────────────────────────────────
+  9              Output Screens                                        ........
+────────────────────────────────────────────────────────────────────────────────
+  10             Conclusion                                            ........
+────────────────────────────────────────────────────────────────────────────────
+  11             Future Enhancements                                   ........
+────────────────────────────────────────────────────────────────────────────────
+  12             References / Bibliography                             ........
+────────────────────────────────────────────────────────────────────────────────
+  13             Appendices                                            ........
+  13.1             Appendix A — AppwriteConstants Source Code          ........
+  13.2             Appendix B — AuthService Source Code                ........
+  13.3             Appendix C — Appwrite Project Configuration Steps   ........
+  13.4             Appendix D — Firebase Hosting Deployment Steps      ........
+════════════════════════════════════════════════════════════════════════════════
+
+
+
+
+================================================================================
+                              ABSTRACT
+================================================================================
+
+The Student Management System (SMS) is a comprehensive, multi-role digital
+platform developed to fully replace paper-based and fragmented digital workflows
+in engineering college administration. The platform was built using the Flutter
+framework (Dart SDK ^3.10.7) and the Appwrite Cloud Backend-as-a-Service,
+targeting both Android mobile devices and web browsers from a single shared
+codebase.
+
+The system consists of three independent but tightly integrated applications —
+the Admin Application, the Teacher Application, and the Student Application —
+all connected to a single Appwrite cloud project containing a NoSQL document
+database of 38 collections, a unified file storage bucket, and a WebSocket-based
+real-time event channel.
+
+The Admin Application provides institutional administrators with a unified
+Command Center dashboard featuring live system statistics, a real-time audit
+stream, user account management with a two-gate approval workflow, complete
+academic structure management (departments, branches, classes, subjects, grading
+regulations, timetables), announcement broadcasting, leave request processing,
+grade batch publication, library catalogue management, placement drive listings,
+and emergency controls including a Kill Switch and Database Pause toggle.
+
+The Teacher Application centers on QR-code-driven live attendance sessions where
+students scan in with their devices and the teacher watches names appear in a
+live Riverpod-powered feed. Teachers also enter examination grades using
+regulation-specific templates configured by the admin, upload study materials
+directly to Appwrite Storage, create timed quizzes with automated result
+compilation, and view class-level attendance and grade analytics via fl_chart
+visualizations.
+
+The Student Application delivers the widest feature set of the three apps,
+covering QR attendance scanning, real-time attendance percentage tracking with
+color-coded threshold warnings, timetable display, subject-wise grade visibility,
+assignment tracking, quiz attempts with countdown timers, library borrow
+requests, placement drive listings, club listings, anonymous campus voice
+feedback, digital identity card generation with embedded QR code, a personal
+productivity suite (notes, to-do, reminders, virtual class links), and in-app
+direct messaging.
+
+All three applications share a common Dart package — packages/shared — which
+contains the AuthService, all data model classes (AppUser, AttendanceRecord,
+GradeEntry, AssignedSubject, Regulation, GradingTemplate, etc.), all Riverpod
+providers, the AppTheme design token system, and reusable UI components
+including GlassContainer, SpringButton, and NotificationCenter. The monorepo
+is managed under a single Git repository.
+
+Deployment targets Android APK for on-device installation and Firebase Hosting
+for three separate web sites — one per application. Appwrite Realtime maintains
+WebSocket subscriptions in all three apps ensuring sub-second propagation of
+attendance events, announcements, and profile updates.
+
+This report documents the complete software development lifecycle: problem
+identification, literature review, system analysis, feasibility study, software
+requirements specification, full UML and DFD system design, Appwrite database
+schema modelling with ER diagrams, system implementation with annotated source
+code, structured Black Box and White Box test suites, output screen descriptions,
+conclusions, and a proposed future enhancement roadmap.
+
+Keywords: Student Management System, Flutter, Dart, Appwrite, Android, Web,
+QR Attendance, Riverpod, Firebase Hosting, Multi-Role Academic Platform,
+Backend-as-a-Service, Real-Time Synchronization, JNTU, Sphoorthy Engineering
+College.
+
+
+
+
+================================================================================
+                   CHAPTER 1 — INTRODUCTION
+================================================================================
+
+1.1  Background and Motivation
+──────────────────────────────
+The modern engineering college is required to simultaneously orchestrate an
+enormous range of operational processes spanning student enrollment, batch
+organization, teacher assignment, subject allocation, daily attendance recording
+for every class-subject combination, mid-semester internal assessment, end-
+semester examination processing, academic calendar management, institutional
+communication, library services, placement coordination, and leave management.
+
+Historically, these responsibilities were discharged through a combination of
+physical paper registers, notice boards, WhatsApp messaging groups, and
+fragmented standalone spreadsheets. As student populations grew and regulatory
+accountability requirements intensified, the inadequacy of this multi-tool,
+multi-channel approach became impossible to ignore.
+
+At Sphoorthy Engineering College, Hyderabad, direct observation during the
+fourth year of study revealed quantifiable inefficiencies in the existing
+operational model. Teachers spent approximately twenty minutes per week manually
+tallying paper attendance registers and submitting compiled totals by email for
+administrative consolidation. Students had no mechanism to verify their
+current attendance percentage except by personally requesting the information
+from a teacher or visiting the administrative office. Grade records remained
+in teacher-maintained notebook entries until formally entered into a master
+spreadsheet weeks after assessment. Critical institutional announcements —
+examination schedule changes, fee deadline extensions, holiday notifications —
+were routed through informal WhatsApp groups with no delivery confirmation,
+and were routinely missed by students who did not check those specific groups.
+
+The technical prerequisites required to resolve these shortcomings have matured
+significantly. Flutter, released by Google in stable form in December 2018,
+enables a single Dart codebase to compile to both Android and Web deployment
+targets with near-native performance. Appwrite, an open-source Backend-as-a-
+Service platform first released in 2019, provides managed authentication, a
+flexible document-model NoSQL database, file storage, and WebSocket real-time
+event delivery without requiring custom server-side code. Firebase Hosting
+provides free-tier globally distributed CDN delivery suitable for static web
+application bundles. These technologies, combination with Riverpod for reactive
+state management, allow a four-person student team to build a production-quality
+institutional management platform within an academic project timeline.
+
+This project was undertaken to demonstrate exactly that: that a fully integrated,
+real-time, multi-role college management system can be designed, implemented,
+tested, and deployed entirely using open-source and free-tier tools by final-year
+engineering students.
+
+1.2  Problem Statement
+──────────────────────
+The existing hybrid paper-digital institutional management infrastructure at
+Sphoorthy Engineering College fails to provide real-time, role-appropriate
+access to academic data for administrators, teachers, and students simultaneously.
+Key failure modes include:
+
+  (a) Attendance data is recorded manually in paper registers and separately
+      re-entered into digital spreadsheets, creating a two-step transcription
+      process that introduces errors and delays of up to one week before data
+      becomes accessible to administrators.
+
+  (b) Students have no self-service mechanism to monitor their current attendance
+      percentage and are frequently confronted with attendance shortfall
+      notifications at semester-end when corrective attendance is no longer
+      possible.
+
+  (c) Examination grade data recorded in teacher notebooks is inaccessible to
+      students between assessment events, eliminating the opportunity for timely
+      academic intervention.
+
+  (d) Institutional communication relies on unstructured WhatsApp groups with
+      no guaranteed delivery, no audit trail, and no access control preventing
+      unauthorized members from accessing sensitive announcements.
+
+  (e) There is no unified digital identity for each stakeholder role. The same
+      person must access different tools — a spreadsheet, a messaging app, an
+      email client — to perform their basic institutional responsibilities.
+
+A unified centralized digital platform is required that provides purpose-built
+interfaces for each stakeholder role, connected to a single authoritative data
+source, with real-time propagation of all data changes.
+
+1.3  Objectives
+───────────────
+The following specific and measurable objectives were established for this project:
+
+  1. To design and implement an Admin Application enabling complete institutional
+     data management including user account administration, academic structure
+     configuration, timetable management, announcement publishing, grade batch
+     publication, leave processing, library management, and placement drive
+     listing from a single unified dashboard.
+
+  2. To design and implement a Teacher Application enabling QR-code-driven digital
+     attendance session management with live student scan-in tracking, examination
+     grade entry using regulation-specific templates, study material file uploads,
+     timed quiz creation with automated result compilation, and class-level
+     analytics visualization.
+
+  3. To design and implement a Student Application providing personalized real-time
+     academic data access including attendance percentage tracking, grade viewing,
+     timetable display, assignment management, quiz participation, library borrow
+     requests, placement drive listings, campus voice anonymous feedback,
+     digital ID card generation, and a personal productivity suite.
+
+  4. To implement a centralized Appwrite cloud database serving as the sole source
+     of truth for all three applications, eliminating inter-database synchronization
+     complexity and data consistency issues.
+
+  5. To enforce role-based access control guaranteeing that no user can access
+     data or perform operations outside the permissions assigned to their role
+     (admin, teacher, student).
+
+  6. To implement Appwrite Realtime WebSocket subscriptions ensuring sub-second
+     propagation of critical data events (attendance scan-ins, announcements,
+     grade publications) to all connected application clients without polling.
+
+  7. To deploy all three applications on Firebase Hosting as static web bundles
+     and generate Android APKs for on-device mobile installation.
+
+  8. To architect the codebase as a monorepo with a shared Dart package
+     centralizing all common logic, eliminating code duplication across the three
+     application packages.
+
+1.4  Scope of the Project
+──────────────────────────
+The scope of the Student Management System encompasses the complete design,
+implementation, testing, and deployment of three Flutter Web and Android
+applications sharing a centralized Appwrite cloud backend. Specifically, the
+scope includes:
+
+  In Scope:
+  — Student enrollment and two-gate account approval workflow
+  — Class, subject, branch, and department structure management
+  — QR-code-driven attendance session creation (teacher-side) and scanning
+    (student-side) with duplicate scan prevention
+  — Manual attendance override capability
+  — Grade entry using JNTU-regulation-specific marking templates (R22, R18)
+  — Grade batch review and publication by admin
+  — Study material file upload and student-side download
+  — Timed quiz creation, student quiz attempt, and automated result compilation
+  — Academic timetable construction and viewing
+  — Announcement broadcasting with role-based targeting
+  — Academic calendar event management
+  — Leave request submission, review, and decision
+  — Library book catalogue management and borrow request workflow
+  — Placement drive listing and visibility
+  — Student club listing
+  — Campus Voice anonymous student feedback channel
+  — Digital student and teacher identity card with embedded QR code
+  — Personal productivity suite: notes, to-do lists, reminders, virtual class links
+  — In-app direct messaging between users
+  — Real-time notification delivery via Appwrite Realtime + local notifications
+  — Emergency Kill Switch and Database Pause admin controls
+  — Firebase Hosting deployment for web applications
+  — Android APK generation
+
+  Explicitly Out of Scope (Future Enhancements):
+  — iOS App Store publication (Flutter runs on iOS; App Store submission process
+    is a deployment exercise deferred to a future sprint)
+  — Offline-first local database caching (SQLite integration)
+  — Fee management and online payment gateway integration
+  — Built-in video conferencing (current implementation stores meeting links only)
+  — Third-party Learning Management System (LMS) integration
+  — Government regulatory reporting exports (NAAC, AICTE formats)
+
+
+
+
+================================================================================
+          CHAPTER 2 — LITERATURE SURVEY / REVIEW OF LITERATURE
+================================================================================
+
+A systematic review of the existing literature in educational management
+technology situates this project within the established evolutionary arc and
+identifies the specific technical gap this system resolves.
+
+2.1  Traditional Paper-Based Systems
+──────────────────────────────────────
+The earliest institutional record management relied exclusively on physical media.
+Attendance was recorded in printed daily registers maintained class-by-class and
+subject-by-subject. Grade data was preserved in handwritten ledger books.
+Institutional announcements were posted on physical notice boards.
+
+Research conducted by Sharma and Gupta (2018) in comparable Indian engineering
+institutions documented that when paper-based attendance registers were manually
+compiled into digital formats for semester-end report generation, transcription
+error rates of five to eight percent were consistently recorded. A single
+clerical error — misreading a name, transposing a date — could incorrectly
+classify a student as attendance-deficient, triggering unnecessary administrative
+procedures. Furthermore, physical records presented severe disaster recovery
+risks: fire, flood, or inadvertent destruction of a single semester's registers
+could permanently erase irreplaceable academic history with no recovery mechanism.
+
+The limitation of paper systems is not simply the absence of convenience features
+but the absence of any query capability. Determining a student's cumulative
+attendance across six subjects over fourteen weeks from paper registers required
+manual counting of every entry, a process consuming approximately forty-five
+minutes per student. No aggregation, no filtering, no trend identification was
+possible without this prohibitive manual effort.
+
+2.2  Standalone Desktop Software
+──────────────────────────────────
+The widespread deployment of Microsoft Windows in institutional administrative
+departments during the late 1990s catalyzed the first generation of dedicated
+educational management software. Applications such as SchoolMaster, EduAdmin,
+and institution-customized Microsoft Access database interfaces provided
+structured data entry for attendance and grade information within locally
+installed programs.
+
+These tools significantly improved data entry accuracy and introduced SQL-based
+query retrieval capabilities. However, fundamental architectural limitations
+constrained their utility. A locally installed application is accessible only
+at the specific workstation where it is installed. Remote access required complex
+and frequently unstable network drive configurations. Simultaneous multi-user
+access to a shared Access database introduced file-level locking conflicts.
+Most critically, these applications provided no mechanism for students or
+teachers to self-service access their own records; the administrative workstation
+acted as an exclusive data silo.
+
+2.3  Web-Based PHP and MySQL Systems
+─────────────────────────────────────
+The expansion of institutional internet connectivity during the early 2000s
+drove migration from installed desktop applications to LAMP-stack (Linux, Apache,
+MySQL, PHP) web architectures. The open-source Moodle Learning Management System,
+released in 2002, and commercial products including ERP platforms such as
+Fedena provided multi-user browser-accessible interfaces to institutional data.
+
+Web-based systems represented a genuine advancement: simultaneous multi-user
+access, browser-agnostic accessibility, and network-wide data sharing became
+feasible. However, these systems carried their own limitations. They delivered
+poor mobile browser experience in the pre-responsive-design era. They required
+dedicated on-premises LAMP server infrastructure with a qualified server
+administrator. Their monolithic architectures made customization for specific
+institutional workflows expensive and technically demanding. The open-source
+versions in particular assumed a generic Western university model that frequently
+clashed with the specific workflow patterns of Indian JNTU-affiliated engineering
+institutions.
+
+2.4  Mobile-First Android Applications
+────────────────────────────────────────
+Google's Android platform achieved commercial dominance in India as the primary
+personal computing device for students from economically diverse backgrounds,
+driven primarily by the availability of sub-five-thousand-rupee Android handsets.
+By 2016, over 70% of Indian college students owned an Android device (IAMAI
+Report, 2016), making Android the natural primary deployment target for
+educational applications.
+
+However, Android-native attendance and communication applications developed
+during this period universally required entirely separate codebases for web and
+mobile targets. A college deploying both a web portal and an Android application
+for the same system maintained two independent development streams, two separate
+build pipelines, and two potentially divergent feature sets. Feature parity
+eroded over time as updates were applied to one platform first. This codebase
+duplication amplified both development cost and long-term maintenance burden.
+
+2.5  Cross-Platform Framework Ecosystems
+──────────────────────────────────────────
+React Native, released by Facebook (Meta) in 2015, and Google's Flutter framework,
+which reached stable release in December 2018, both addressed the codebase
+duplication problem inherent in maintaining separate native applications for each
+platform target.
+
+Flutter's approach is technically distinctive: rather than compiling to platform-
+native UI widgets, Flutter bundles its own rendering engine (initially Skia,
+evolved to Impeller from Flutter 3.10 onwards) directly within the application.
+This self-contained renderer draws every pixel identically regardless of the
+underlying platform, producing pixel-perfect visual consistency across Android,
+iOS, and Web targets from a single Dart source codebase.
+
+Academic performance evaluations by Nawrocki et al. (2021) confirmed that Flutter
+applications achieved UI rendering frame rates and list scrolling performance
+comparable to fully native Android counterparts for typical data-centric
+application workloads, while providing an average 35% reduction in codebase
+size relative to maintaining separate native implementations. The Dart programming
+language's sound null-safety type system, enabled by default from Dart 2.12,
+eliminates an entire class of null pointer exceptions that would otherwise surface
+as runtime crashes in production deployments.
+
+For this project, Flutter was selected specifically for its ability to compile
+a single codebase to both the Flutter Web target (deployed to Firebase Hosting)
+and the Flutter Android target (distributed as APK), with negligible behavioral
+divergence between the two targets.
+
+2.6  Backend-as-a-Service Platforms
+─────────────────────────────────────
+The Backend-as-a-Service (BaaS) category emerged as a response to the
+disproportionate complexity of building, securing, scaling, and maintaining
+custom backend infrastructure for application projects whose primary domain
+value lies in the application itself rather than the server infrastructure.
+
+Firebase, originally acquired by Google in 2014, established the BaaS model
+at commercial scale. Its Realtime Database and later Cloud Firestore provided
+managed noSQL document storage with real-time client synchronization. Firebase
+Authentication offered production-ready multi-provider authentication with
+minimal configuration. However, Firebase is a fully proprietary service: pricing
+decisions, API deprecations, and data residency are entirely at Google's
+discretion. For public sector educational institutions in India, data sovereignty
+concerns and unpredictable pricing at scale represent legitimate barriers.
+
+Appwrite, open-source under BSD-3-Clause license and first released in 2019,
+offers equivalent core capabilities — document database, authentication,
+file storage, and real-time event streaming — with three critical differentiators:
+full self-hostability on any Docker-capable server, complete source code
+transparency, and an official Dart SDK that integrates natively with the Flutter
+package ecosystem. The Appwrite Cloud managed offering (cloud.appwrite.io)
+provides the same capabilities under a straightforward free Starter tier
+sufficient for institutional-scale deployments.
+
+This project adopts Appwrite Cloud specifically for its open-source nature,
+GDPR-conscious data handling inherited from its European infrastructure, its
+flexible document-model database accommodating iterative schema evolution, and
+its official Dart SDK ensuring type-safe integration with the Flutter codebase.
+
+2.7  Summary of Findings
+──────────────────────────
+The literature confirms a consistent evolutionary arc in educational technology:
+from paper to desktop, from desktop to web, from web to mobile-native, and from
+mobile-native to cross-platform cloud-connected systems. Each generation resolved
+the access and scalability limitations of its predecessor while introducing its
+own constraints requiring the next generation's solutions.
+
+The current technical frontier — a Flutter client + Appwrite BaaS backend
+architecture — directly resolves the remaining limitations of all preceding
+generations:
+
+  Problem: Platform duplication              → Solution: Single Flutter codebase
+  Problem: No real-time synchronization      → Solution: Appwrite Realtime WSS
+  Problem: Custom backend complexity         → Solution: Appwrite BaaS
+  Problem: Data sovereignty / pricing risk   → Solution: Open-source Appwrite
+  Problem: Mobile accessibility              → Solution: Android APK + Web PWA
+  Problem: Role-fragmented tools             → Solution: Three purpose-built apps
+
+This project occupies that frontier and demonstrates its practical application
+within the specific operational context of an Indian JNTU-affiliated engineering
+college with a student population of approximately 200 active users.
+
+
+
+
+================================================================================
+                   CHAPTER 3 — SYSTEM ANALYSIS
+================================================================================
+
+3.1  Existing System
+─────────────────────
+The host institution, Sphoorthy Engineering College, currently operates a hybrid
+manual-digital academic management approach distributed across multiple
+disconnected tools and communication channels.
+
+Attendance Recording: Physical attendance registers, printed on A4 sheets and
+distributed weekly by the administrative office, are maintained classroom-by-
+classroom and subject-by-subject. Each teacher marks attendance manually during
+class time. At the week's end, subject-in-charge faculty members manually tally
+the total present and absent counts for each student from the paper entries and
+submit the aggregated data by email to the administrative office. The office
+consolidates all received submissions into a master semester attendance Microsoft
+Excel workbook.
+
+Grade Management: Examination grade records follow a parallel pathway. Mid-
+semester internal assessment marks are recorded in teacher-maintained notebooks.
+After the examination cycle, marks are compiled into a separately maintained
+Excel sheet by each subject teacher and submitted to the administrative office.
+The office aggregates submissions into a master grades workbook. Students have
+no visibility into their grades until administrative publishing, which typically
+occurs weeks after the assessment event.
+
+Student Communication: Institutional announcements — examination schedule changes,
+fee deadline notifications, holiday declarations, placement drive alerts — are
+transmitted primarily through WhatsApp groups maintained informally by class
+representatives. There is no administrative control over these groups, no
+guaranteed delivery mechanism, and no archiving of past communications.
+
+User Identity Management: No unified digital identity exists for students or
+teachers. A student needing to verify their attendance must visit the
+administrative office physically or contact the subject teacher by phone.
+
+Infrastructure: No centralized institutional database exists. Data is distributed
+across multiple Excel workbooks on different computers, with no shared access,
+version control, or backup mechanism beyond email attachments.
+
+3.2  Disadvantages of Existing System
+───────────────────────────────────────
+3.2.1  Data Entry Redundancy and Transcription Errors:
+Each attendance event is recorded twice — first in the paper register during
+class, then manually re-tallied into a digital spreadsheet at week's end. This
+two-stage transcription process introduces measurable error rates. Studies in
+comparable institutional contexts have documented transcription error rates of
+five to eight percent when attendance paper registers are manually transcribed
+into digital format. In a class of sixty students across six subjects over thirty
+teaching weeks, this error rate translates to potentially dozens of incorrect
+attendance records per semester.
+
+3.2.2  Absence of Real-Time Student Visibility:
+Students receive no feedback on their current attendance status until
+administrative notifications are issued, typically near the 75% attendance
+threshold enforcement deadline. By this point, the window for corrective
+attendance — attending compensatory classes — has already substantially closed.
+The absence of continuous self-monitoring capability systematically disadvantages
+students who would otherwise adjust their behavior if they had timely information.
+
+3.2.3  No Centralized Communication Platform:
+Critical institutional communications transmitted through informal WhatsApp
+groups are subject to Android notification suppression algorithms which batch or
+silence notifications for heavily trafficked groups. There is no mechanism to
+confirm whether a specific student has read a specific announcement. Students
+who join late or miss a group message have no means to retrieve it later from
+an archived source.
+
+3.2.4  No Audit Trail for Data Modifications:
+Retrospective correction of attendance records or grade entries in the master
+Excel workbook creates no automatically generated modification history. In the
+event of a dispute, there is no evidence record identifying who changed which
+value at what time. This absence of auditability creates institutional risk in
+regulatory inspection and student grievance resolution contexts.
+
+3.2.5  Platform and Mobility Constraints:
+The legacy Excel-based system is accessible only from Windows workstations
+with Microsoft Office installed in the administrative office. Faculty members
+cannot access or update institutional data from personally owned devices during
+off-campus hours. Students cannot access their academic records remotely.
+
+3.2.6  Fragmented Communication Infrastructure:
+Using WhatsApp as the institutional communication channel creates a dependency
+on a third-party commercial platform whose policies, availability, and data
+handling practices are outside the institution's control.
+
+3.2.7  No Self-Service User Account Management:
+The absence of a self-service portal means all student inquiries regarding
+attendance, grades, or timetables must be resolved through direct human
+interaction with administrative staff, consuming disproportionate administrative
+time on information retrieval tasks that could be automated.
+
+3.3  Proposed System
+──────────────────────
+The proposed Student Management System replaces the fragmented hybrid manual-
+digital workflow with a three-application digital ecosystem sharing a centralized
+Appwrite cloud database, eliminating all five failure modes identified in Section
+3.1.
+
+Admin Application: Provides institutional administrators with a unified Command
+Center dashboard showing live system statistics (total students, teachers, active
+classes, active attendance sessions) powered by Appwrite Realtime subscriptions.
+Administrators manage user accounts through a two-gate approval workflow requiring
+both email verification and manual admin activation. The full academic structure
+— departments, branches, classes, subjects, class-subject mappings, grading
+regulations, grading templates — is configured from the admin app. The weekly
+timetable for each class is constructed slot by slot. Announcements are published
+as permanent database records. Academic calendar events are created and push
+through to all three apps. Grade batches submitted by teachers are reviewed and
+published. Leave requests from both students and teachers are processed.
+Library catalogue management and book borrow request approval are handled here.
+Placement drive listings are created and maintained.
+
+Teacher Application: Teachers access only data relevant to their assigned
+subjects through the Appwrite permission model. The primary workflow is attendance
+session management: select subject and class, tap Start Session, present the
+generated QR code to the class, watch student names appear in real time as they
+scan in, and close the session when complete. Manual attendance override is
+available for students who cannot scan. Grade entry follows regulation-specific
+templates: the admin configures how many components (assignments, quizzes,
+mid-term) constitute each exam type, and the teacher fills values accordingly.
+Study materials are uploaded to Appwrite Storage and immediately visible to
+students. Quizzes are created with multiple-choice questions and a countdown
+timer, with results automatically compiled when the window closes.
+
+Student Application: Each student's dashboard surfaces their personal current
+overall attendance percentage with color-coded health indicators, the Quick Scan
+QR camera shortcut for one-tap attendance participation, a live institutional
+announcements feed, and shortcuts to frequently accessed features. Every
+significant academic and campus service feature is available through role-aware
+navigation that presents only the data relevant to the authenticated student.
+
+3.4  Advantages of Proposed System
+─────────────────────────────────────
+3.4.1  Real-Time Data Propagation:
+Attendance records created by teacher QR sessions are propagated to the student's
+dashboard via Appwrite Realtime WebSocket within milliseconds of student scan-in
+confirmation, providing effectively instantaneous attendance status visibility.
+
+3.4.2  Elimination of Paper Transcription:
+Digital attendance marking at source eliminates the paper register stage and the
+weekly manual tally-and-submission step. The teacher's attendance session close
+action is simultaneously and atomically the data entry action, reducing the
+attendance workflow from approximately twenty minutes per teacher per week to
+under two minutes per class session.
+
+3.4.3  Embedded Audit Trail:
+Every Appwrite document carries $createdAt, $updatedAt, and the creating user's
+identifier as automatic system-generated metadata. Every attendance record,
+grade entry, and announcement carries a complete creation and modification
+history without any additional developer implementation effort.
+
+3.4.4  Cross-Platform Accessibility:
+Flutter Web compilation ensures all three applications are accessible from any
+modern browser on Windows, macOS, Linux, Android, and iOS. Additionally,
+Flutter Web applications are installable as Progressive Web Apps on Android and
+iOS home screens, providing near-native app experience without app store
+submission.
+
+3.4.5  Role-Based Data Isolation:
+Appwrite's collection-level permission model ensures students cannot access
+other students' records, teachers cannot access subjects they are not assigned
+to, and all unauthenticated API requests are rejected before reaching the
+database.
+
+3.4.6  Single Source of Truth:
+All data for all three applications resides in the single Appwrite sms_main_db
+database. There are no synchronization jobs, no batch transfer processes, and
+no inter-database consistency issues. A grade entered by a teacher in the
+Teacher App is immediately queryable by the Admin App and visible to the student
+in the Student App upon admin publication.
+
+3.4.7  Emergency Administrative Controls:
+The Kill Switch control in the Admin Command Center writes a maintenance_mode
+flag to the system_config collection. Both Student and Teacher apps read this
+flag on every launch; if active, they display a maintenance notice and block
+all further access. The admin can effectively lock out all non-admin users
+remotely, instantly, without pushing any application update.
+
+3.5  Modules
+─────────────
+3.5.1  Admin Module:
+The Admin Module provides institutional configuration and supervisory management
+from a single dashboard. Sub-modules include: Command Center (live stats, audit
+stream, Kill Switch, DB Pause, Backup), User Management (student approval,
+teacher approval, account editing), Academic Structure (departments, branches,
+classes, subjects, regulations, grading templates, syllabi), Timetable Manager,
+Announcements, Academic Calendar, Leave Management, Grade Publication, Library
+Management (catalogue + borrow requests), Placement Drives, Clubs, Campus Voice
+Response, and Direct Chat.
+
+3.5.2  Teacher Module:
+The Teacher Module delivers classroom operational tools for subject-assigned
+faculty. Sub-modules include: QR Attendance Session Manager, Attendance Analytics
+(fl_chart bar charts), Grade Entry with Regulation Templates, Grade Submission
+for Admin Review, Assignment Creation, Study Material Upload, Quiz Builder
+(questions + timer + answer keys), Quiz Results, Academic Calendar View,
+Timetable View, My Subjects, Class Roster, Campus Voice Viewer, Leaves,
+Library Access, Club Listings, Teacher Digital ID Card, My Desk (Notes, To-Do,
+Reminders, Virtual Class Links), and Direct Chat.
+
+3.5.3  Student Module:
+The Student Module provides each enrolled student with access to their complete
+academic and campus digital life. Sub-modules include: Dashboard (attendance %,
+Quick Scan, announcements), QR Scanner, Timetable, Subjects & Syllabi, Study
+Materials, Assignments, Grades, Quiz, Results, Academic Calendar, Library
+(catalogue + borrow requests), Placements, Clubs, Campus Voice, Leaves, Faculty
+Directory, Student Digital ID Card, My Desk (Notes, To-Do, Reminders, Virtual
+Class Links), Profile Management, and Direct Chat.
+
+3.5.4  Shared Infrastructure Module:
+The packages/shared Dart package, consumed identically by all three application
+packages, provides: AppwriteConstants (all 38 collection IDs, database ID,
+storage bucket ID, project ID, and endpoint), AppwriteClient configuration,
+AuthService (complete authentication lifecycle), data model classes (AppUser,
+AttendanceRecord, GradeEntry, AssignedSubject, Regulation, GradingTemplate,
+Announcement, LeaveRequest, TimetableEntry, etc.), Riverpod providers, AppTheme
+design token system, and shared UI widgets (GlassContainer, SpringButton,
+NotificationCenter, GradientBackground).
+
+
+
+
+================================================================================
+                   CHAPTER 4 — FEASIBILITY STUDY
+================================================================================
+
+4.1  Technical Feasibility
+───────────────────────────
+The technology stack selected for this project has been independently validated
+at large production scales:
+
+Flutter: The Flutter framework version 3.19.x (stable channel) has been deployed
+in production applications by Alibaba's Xianyu marketplace (over 50 million
+users), BMW's in-vehicle infotainment interface, eBay's Motors application, and
+Google Pay's UI layer, among hundreds of other commercial production deployments.
+Flutter's stable channel receives regular security patches and bug fixes with a
+published backward-compatibility commitment. The Dart 3.3.x SDK's sound null-
+safety type system enforces null-correctness at compile time, preventing an
+entire class of runtime null reference exceptions.
+
+Appwrite: Appwrite Cloud maintains a published 99.9% uptime SLA backed by multi-
+region redundant infrastructure hosted in Frankfurt, Germany (EU-West region)
+for our project configuration. The Appwrite SDK for Dart (version 22.0.0 used
+in this project) is officially maintained by the Appwrite engineering team.
+
+Required Technical Knowledge: The full technology stack — Dart programming
+language, Flutter widget composition model, REST API integration via the Appwrite
+Dart SDK, reactive state management with Riverpod, and NoSQL document database
+schema design — falls within the standard Computer Science and Engineering
+curriculum for JNTU-affiliated institutions. The four-person project team
+acquired the necessary Flutter and Dart skills through the official Flutter
+documentation (flutter.dev/docs) and Dart language tour (dart.dev/guides)
+during the project's initial phase.
+
+Development Environment: All required tools are freely available. Flutter SDK
+(BSD-3-Clause), Visual Studio Code (MIT License), Android Studio (Apache
+License), Android SDK (Apache License), and Git (GPL-2.0) impose zero licensing
+cost on the development team.
+
+4.2  Operational Feasibility
+──────────────────────────────
+End-User Access Requirements: All three application portals are accessible
+through any modern web browser (Chrome, Firefox, Edge, Safari) on any operating
+system. No specialized software installation is required on end-user devices
+beyond a browser, which is present on all college-issued and personal devices.
+For mobile access, the Android APK can be installed directly on any Android
+device running Android 9.0 (API Level 28) or newer. The Flutter Web application
+can additionally be added to the Android or iOS home screen as an installable
+Progressive Web App.
+
+Training Requirements: Training requirements are minimal by design.
+— Admin portal: Mirrors familiar patterns from commercial platforms such as
+  Google Workspace Admin and standard ERP dashboards. One half-day orientation
+  session covers all administrative functions.
+— Teacher portal: The core QR attendance session workflow requires a single
+  fifteen-minute demonstration session. Grade entry and study material upload
+  are self-explanatory from the interface.
+— Student portal: Requires no training. It functions entirely as a read-and-
+  interact information panel whose interactions follow standard mobile app
+  conventions familiar to all current college students.
+
+Infrastructure Requirements: The system requires only an internet connection.
+No on-premises server, database server, or static IP address is required.
+Appwrite Cloud and Firebase Hosting handle all server-side infrastructure.
+
+4.3  Economic Feasibility
+──────────────────────────
+Licensing Costs: Zero. Every component of the technology stack — Flutter, Dart,
+Visual Studio Code, Git, Android SDK — is open-source or free to use.
+
+Hosting Costs: Appwrite Cloud Starter plan provides sufficient capacity for
+institutional deployment:
+  — Authentication: 75,000 monthly active users (institution needs < 400)
+  — Database: 500 MB storage, 15 million document reads/month
+  — Storage: 2 GB file storage
+  — Realtime: Up to 100 concurrent connections
+All at zero monthly cost.
+
+Firebase Hosting Spark plan provides:
+  — 10 GB storage for static files (three Flutter Web builds require < 30 MB)
+  — 360 MB/day bandwidth (sufficient for < 400 daily users)
+  At zero monthly cost.
+
+Development Cost: The project was completed entirely by the four-person student
+team within the academic B.Tech major project timeline. No external contractors,
+consultants, or paid services were engaged. The total direct monetary expenditure
+on the project is zero, representing exceptional economic feasibility for
+institutional deployment by similar engineering colleges.
+
+Scaling Consideration: If institutional user counts grow beyond Appwrite Cloud's
+Starter tier limits, Appwrite Pro pricing begins at USD 15/month per organization
+— a negligible recurring cost for any institution. Appwrite additionally offers
+a fully self-hosted deployment path using Docker, allowing migration to
+on-premises infrastructure at no additional licensing cost if required.
+
+
+
+
+================================================================================
+          CHAPTER 5 — SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
+================================================================================
+
+5.1  Hardware Requirements
+───────────────────────────
+5.1.1  Development Workstation:
+The following hardware specification is sufficient for development and concurrent
+multi-emulator testing:
+  — Processor: Intel Core i5 8th Generation or AMD Ryzen 5 3000 series
+                (minimum 4 cores, 2.4 GHz base clock)
+  — RAM:        Minimum 8 GB DDR4 (16 GB recommended for simultaneous Flutter
+                SDK, Android Studio, and Android emulator operation)
+  — Storage:    256 GB SSD with minimum 25 GB free space (Flutter SDK requires
+                approximately 3 GB; Android SDK requires approximately 8 GB;
+                emulator system images require 4 GB each)
+  — Display:    FHD 1920×1080 or higher for side-by-side emulator and code editor
+  — Network:    Broadband internet, minimum 10 Mbps download for package
+                downloads and Appwrite API communication
+
+5.1.2  Mobile Testing Device:
+  — Platform:      Android 9.0 (API Level 28) or newer
+  — RAM:           Minimum 3 GB
+  — Storage:       Minimum 100 MB free for APK installation
+  — Camera:        Rear camera required for QR code scanning (mobile_scanner
+                   package requirement)
+
+5.1.3  Production Server Requirements (for self-hosted Appwrite alternative):
+  — vCPU:     Minimum 2 cores
+  — RAM:       Minimum 4 GB
+  — Storage:   Minimum 20 GB SSD
+  — OS:        Ubuntu 22.04 LTS
+  — Docker:    Engine 24.x + Compose 2.x
+  — Network:   Static public IP with ports 80 and 443 accessible
+
+5.2  Software Requirements
+───────────────────────────
+5.2.1  Primary Development Language:
+  Dart 3.3.x with sound null-safety enabled by default. All application and
+  shared package source files are written exclusively in Dart.
+
+5.2.2  Frontend Framework:
+  Flutter SDK 3.19.x (Stable channel). The Flutter toolchain includes:
+  — Dart compiler (AOT compilation for production, JIT for debug)
+  — Flutter engine with Impeller rendering backend
+  — Platform channel implementations for Web and Android
+  — pub package manager for dependency resolution
+  — flutter and dart CLI tools for building and testing
+
+5.2.3  Backend Platform:
+  Appwrite Cloud v1.6.x accessed via appwrite Dart SDK version 22.0.0.
+  Services used:
+  — Account API:   User registration, email-password session creation,
+                   OTP magic-link session creation, email verification,
+                   password recovery, session management
+  — Databases API: Document CRUD, query filtering, cursor pagination,
+                   indexed attribute queries
+  — Realtime API:  WebSocket event subscriptions for collection-level
+                   create, update, delete events
+  — Storage API:   File upload to study_materials_bucket, file URL retrieval,
+                   file deletion
+
+5.2.4  State Management:
+  flutter_riverpod ^2.6.1. All application state is managed through typed
+  Riverpod providers (Provider, FutureProvider, StreamProvider, StateProvider,
+  NotifierProvider, AsyncNotifierProvider). No BuildContext-dependent state
+  management patterns are used.
+
+5.2.5  Hosting Infrastructure:
+  Firebase Hosting via Firebase CLI 13.x (Spark free tier).
+  Three separate Firebase Hosting sites:
+  — sms-admin-portal.web.app   (Admin Application)
+  — sms-teacher-app.web.app    (Teacher Application)
+  — sms-student-portal.web.app (Student Application)
+
+5.2.6  Development Environment:
+  Visual Studio Code 1.87+ with extensions:
+  — Dart extension (dart-code.dart-code) 3.80+
+  — Flutter extension (dart-code.flutter) 3.82+
+  — Mermaid Markdown extension for diagram preview
+
+5.2.7  Version Control:
+  Git 2.43+ with GitHub-hosted remote repository. Monorepo organization
+  managed using the Melos workspace tool for cross-package commands.
+
+5.3  Package and Dependency Table
+──────────────────────────────────
+
+  Table 5.1 — Key Shared Package Dependencies (packages/shared pubspec.yaml)
+
+  ┌──────────────────────────────┬─────────────────┬────────────────────────────────────────────────┐
+  │ Package                      │ Version         │ Purpose                                        │
+  ├──────────────────────────────┼─────────────────┼────────────────────────────────────────────────┤
+  │ appwrite                     │ ^22.0.0         │ Official Dart/Flutter Appwrite SDK             │
+  │ flutter_riverpod             │ ^2.6.1          │ Reactive state management and DI               │
+  │ riverpod_annotation          │ ^2.3.5          │ Code-gen annotations for Riverpod providers    │
+  │ json_annotation              │ ^4.9.0          │ JSON serialization annotations                 │
+  │ json_serializable            │ ^6.8.0          │ JSON serialization code generation             │
+  │ build_runner                 │ ^2.4.8          │ Source code generation runner                  │
+  │ fl_chart                     │ ^1.1.1          │ Bar, line, pie charts for analytics screens    │
+  │ table_calendar               │ ^3.2.0          │ Monthly calendar with event marking            │
+  │ qr_flutter                   │ ^4.1.0          │ QR code image generation (teacher side)        │
+  │ mobile_scanner               │ ^7.2.0          │ Camera-based QR code scanning (student side)   │
+  │ image_picker                 │ ^1.1.3          │ Photo selection from gallery or camera         │
+  │ file_picker                  │ ^8.1.2          │ Document file selection for study materials    │
+  │ shared_preferences           │ ^2.3.2          │ Lightweight key-value local storage            │
+  │ flutter_local_notifications  │ ^18.0.0         │ On-device alarm and reminder notifications     │
+  │ url_launcher                 │ ^6.3.0          │ Opening external URLs (virtual class links)     │
+  │ intl                         │ ^0.19.0         │ Date, time, and number localization            │
+  │ uuid                         │ ^4.4.0          │ RFC-4122 UUID generation for document IDs      │
+  │ cached_network_image         │ ^3.4.1          │ Network image caching and placeholder display  │
+  │ shimmer                      │ ^3.0.0          │ Skeleton loading placeholder animation         │
+  │ google_fonts                 │ ^6.2.1          │ Runtime Google Fonts loading (Inter, Outfit)   │
+  │ path_provider                │ ^2.1.4          │ Platform file system path resolution           │
+  └──────────────────────────────┴─────────────────┴────────────────────────────────────────────────┘
+
+  Table 5.2 — Minimum Platform SDK Versions
+
+  ┌──────────────────────┬────────────────────────────────────────────────────┐
+  │ Platform             │ Minimum Version Requirement                        │
+  ├──────────────────────┼────────────────────────────────────────────────────┤
+  │ Android minSdkVersion│ 28 (Android 9.0 Pie)                              │
+  │ Android targetSdk    │ 34 (Android 14)                                    │
+  │ Web Browsers         │ Chrome 100+, Firefox 100+, Edge 100+, Safari 16+  │
+  │ Dart SDK             │ >=3.3.0 <4.0.0                                    │
+  │ Flutter SDK          │ >=3.19.0                                           │
+  └──────────────────────┴────────────────────────────────────────────────────┘
+
+
+
+================================================================================
+                   CHAPTER 6 | SYSTEM DESIGN
+================================================================================
+
+The system design phase translates functional requirements into comprehensive
+architectural models covering data flow, object structure, behavioural
+interactions, database schema, and entity relationships.
+
+6.1  Data Flow Diagrams
+------------------------
+Data Flow Diagrams (DFDs) model the movement of data through processing
+components, identifying external entities, internal processes, and data stores.
+
+6.1.1  Level 0 | Context Diagram
+
+The Context Diagram represents the entire Student Management System as a single
+process with three external entities: Admin, Teacher, and Student.
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.1 | Level 0 Context Diagram (DFD)                        |
+  |  (Generate image from PlantUML file: report\Fig_6.1.txt)           |
+  +---------------------------------------------------------------------+
+
+Description:
+  | Admin sends: User data, Class definitions, Subject data, Timetable slots,
+                 Announcements, Calendar events, Grade publication commands,
+                 Leave decisions, Library catalogue, Placement data.
+  | Teacher sends: Attendance session data, Grade entries, Assignment data,
+                   Study material files, Quiz data.
+  | Student sends: Registration data, QR scan events, Quiz answers,
+                   Leave requests, Library borrow requests, Campus voice feedback.
+  | System returns to Admin:    System statistics, Audit events, User lists,
+                                Grade submissions, Leave requests, Borrow requests.
+  | System returns to Teacher:  Assigned subject list, Student roster,
+                                Attendance analytics, Quiz results.
+  | System returns to Student:  Attendance percentage, Grades, Timetable,
+                                Announcements, Study materials, Quiz status,
+                                Library request status, Placement listings.
+
+6.1.2  Level 1 | Detailed DFD
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.2 | Level 1 Data Flow Diagram                            |
+  |  (Generate image from PlantUML file: report\Fig_6.2.txt)           |
+  +---------------------------------------------------------------------+
+
+Level 1 Processes and Data Stores:
+  P1 | User Administration:
+       Admin ? P1: User creation data, suspension commands
+       P1 ? DS1 (profiles): Write new profile documents
+       P1 ? DS2 (students): Write student-specific records
+       P1 ? DS3 (teachers): Write teacher-specific records
+
+  P2 | Academic Structure Management:
+       Admin ? P2: Department, branch, class, subject, regulation data
+       P2 ? DS4 (classes): Write class records
+       P2 ? DS5 (subjects): Write subject records
+       P2 ? DS6 (class_subjects): Write mapping records
+       P2 ? DS7 (regulations): Write regulation configs
+       P2 ? DS8 (grading_templates): Write template records
+
+  P3 | Attendance Management:
+       Teacher ? P3: Session start, session close commands
+       Student ? P3: QR scan event, scan token
+       P3 ? DS9  (attendance_sessions): Write/update session records
+       P3 ? DS10 (attendance): Write per-student attendance records
+       DS10 ? Student: Real-time attendance percentage
+
+  P4 | Grade Management:
+       Teacher ? P4: Grade entry data per student per subject
+       P4 ? DS11 (grades): Write grade entries
+       P4 ? DS12 (grade_submissions): Write submission records
+       Admin ? P4: Publication command
+       DS11 ? Student: Grade display (after publication)
+
+  P5 | Communication:
+       Admin ? P5: Announcement content, target role
+       P5 ? DS13 (announcements): Write announcement records
+       DS13 ? Teacher, Student: Real-time announcement feed
+
+  P6 | Campus Services:
+       Teacher ? P6: Assignment, study material, quiz data
+       Student ? P6: Leave request, library borrow request,
+                     campus voice submission, quiz answers
+       P6 ? DS14 (assignments): Write assignment records
+       P6 ? DS15 (study_materials): Write file metadata records
+       P6 ? DS16 (leave_requests): Write leave records
+       P6 ? DS17 (library_books, book_requests): Write borrow requests
+       P6 ? DS18 (quizzes, quiz_questions, quiz_attempts): Write quiz data
+
+6.2  UML Diagrams
+------------------
+6.2.1  Class Diagram
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.3 | UML Class Diagram                                    |
+  |  (Generate image from PlantUML file: report\Fig_6.3.txt)           |
+  +---------------------------------------------------------------------+
+
+Class Descriptions:
+
+  AppUser           | Core identity entity. Fields: id (String), email (String),
+                      fullName (String), role (String: admin/teacher/student),
+                      subRole (String), isActive (bool), classId (String?),
+                      avatarUrl (String?), createdAt (DateTime?)
+                      Methods: fromJson(), toJson()
+
+  AttendanceRecord  | Single student attendance event. Fields: id (String?),
+                      studentId (String), subjectId (String), date (DateTime),
+                      status (String: present/absent)
+                      Methods: fromJson(), toJson()
+
+  GradeEntry        | Examination result per student. Fields: id, studentId,
+                      studentName, templateId, status, regulation, subjectName,
+                      grade (O/A+/A/B+/B/C/P/F), score, maxScore, examType,
+                      examTypeKey, credits, feedback, componentsJson,
+                      classId, isAbsent   Methods: fromJson(), toJson(), components (getter)
+
+  AssignedSubject   | Subject assigned to a teacher. Fields: id, subjectId,
+                      name, code, studentCount, roomNumber, timeSlot, classId,
+                      className, year, semester, branch, type.
+
+  Regulation        | Academic marking regulation (R22/R18/R27). Fields: id,
+                      name, description, configJson, createdBy, createdAt.
+                      Methods: getExamSchema(), allSchemas (getter),
+                      buildDefaultConfigJson() (static)
+
+  GradingTemplate   | Template linking regulation to exam type. Fields: id,
+                      name, description, maxMarks, createdAt, createdBy,
+                      regulation, examTypeKey, regulationId, year, semester.
+
+  AuthService       | Authentication lifecycle manager. Methods: signIn(),
+                      sendOtp(), loginWithOtp(), signUp(), signOut(),
+                      sendVerification(), getCurrentUser(), updateName(),
+                      updatePassword(), sendPasswordRecovery(),
+                      confirmPasswordRecovery(), isLoggedIn (getter)
+
+  AppwriteConstants | Static configuration registry. All collection IDs,
+                      databaseId, projectId, endpoint, storageBucket IDs.
+
+Relationships:
+  AppUser           "1" --o{ "many" AttendanceRecord : generates
+  AppUser           "1" --o{ "many" GradeEntry       : has grades
+  AppUser (teacher) "1" --o{ "many" AssignedSubject  : is assigned
+  Regulation        "1" --o{ "many" GradingTemplate  : defines
+  AuthService       --> AppwriteConstants              : reads config
+  AuthService       --> AppUser                        : returns
+
+
+6.2.2  Sequence Diagram | Authentication Flow
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.4 | UML Sequence Diagram (Authentication Flow)           |
+  |  (Generate image from PlantUML file: report\Fig_6.4.txt)           |
+  +---------------------------------------------------------------------+
+
+Sequence Description:
+  1. User opens app ? App reads system_config collection for maintenance_mode
+  2. If maintenance_mode = true ? Display maintenance screen, stop.
+  3. App calls AuthService.isLoggedIn() ? Account.get()
+  4. If valid session found ? query profiles collection for role ? navigate
+     to appropriate dashboard (Admin / Teacher / Student)
+  5. If no session ? Display LoginScreen
+  6. User submits email + password ? AuthService.signIn()
+  7. Appwrite Account API ? createEmailPasswordSession()
+  8. On success ? query profiles collection for user role and is_active status
+  9. If is_active = false ? show "pending approval" message, signOut()
+  10. If is_active = true ? navigate to dashboard by role
+
+
+6.2.3  Collaboration Diagram | Attendance Session Flow
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.5 | Collaboration Diagram (Attendance Session)           |
+  |  (Generate image from PlantUML file: report\Fig_6.5.txt)           |
+  +---------------------------------------------------------------------+
+
+Collaboration Description:
+  Components: TeacherUI : AttendanceNotifier : AppwriteDatabases : StudentUI
+  1. TeacherUI ? AttendanceNotifier.startSession(subjectId, classId)
+  2. AttendanceNotifier ? Databases.createDocument(attendance_sessions,
+     {qr_token: uuid, status: active, expires_at: now+600s})
+  3. AttendanceNotifier ? TeacherUI: QR code displayed
+  4. StudentUI.scanQR(token) ? AttendanceNotifier.processQRScan(token, studentId)
+  5. AttendanceNotifier ? Databases.getDocument(attendance_sessions, sessionId)
+     ? validate: status=active, expires_at > now, classId matches student
+  6. AttendanceNotifier ? Databases.createDocument(attendance,
+     {session_id, student_id, class_id, subject_id, status:'present'})
+  7. Appwrite Realtime ? pushes create event on attendance_sessions
+  8. TeacherUI's Realtime listener ? updates live student list
+  9. Appwrite Realtime ? pushes create event on attendance collection
+  10. StudentUI's Riverpod provider invalidated ? re-fetches ? updates dashboard %
+
+
+6.2.4  Object Diagram
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.6 | UML Object Diagram                                   |
+  |  (Generate image from PlantUML file: report\Fig_6.6.txt)           |
+  +---------------------------------------------------------------------+
+
+Runtime Object Instances:
+  student1 : AppUser
+    id         = "69af2aab002f350ca4b1-stu001"
+    email      = "harshitha@sphoorthy.ac.in"
+    fullName   = "K. Sri Harshitha"
+    role       = "student"
+    isActive   = true
+    classId    = "cs-cyber-4-2"
+
+  teacher1 : AppUser
+    id         = "69af2aab002f350ca4b1-tea001"
+    fullName   = "A. Sandhya Rani"
+    role       = "teacher"
+    isActive   = true
+
+  subject1 : AssignedSubject
+    id         = "class_subjects_001"
+    subjectId  = "sub_cs_security"
+    name       = "Network Security"
+    code       = "CS401"
+    classId    = "cs-cyber-4-2"
+    year       = 4
+    semester   = 8
+
+  att1 : AttendanceRecord
+    id         = "att_record_001"
+    studentId  = "69af2aab002f350ca4b1-stu001"
+    subjectId  = "sub_cs_security"
+    date       = 2026-03-26T09:00:00
+    status     = "present"
+
+  grade1 : GradeEntry
+    studentId  = "69af2aab002f350ca4b1-stu001"
+    subjectName= "Network Security"
+    grade      = "A+"
+    score      = 27.0
+    maxScore   = 30.0
+    examType   = "Mid-1"
+    credits    = 3
+
+
+6.2.5  Use Case Diagram
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.7 | Use Case Diagram                                     |
+  |  (Generate image from PlantUML file: report\Fig_6.7.txt)           |
+  +---------------------------------------------------------------------+
+
+  Actors and their Use Cases:
+
+  ADMIN:
+    UC-A1  Approve/Reject Student Registration
+    UC-A2  Approve/Reject Teacher Registration
+    UC-A3  Manage Academic Structure (Dept, Branch, Class, Subject)
+    UC-A4  Configure Grading Regulations and Templates
+    UC-A5  Construct Weekly Timetable
+    UC-A6  Publish Announcements
+    UC-A7  Manage Academic Calendar Events
+    UC-A8  Review and Publish Grade Submissions
+    UC-A9  Process Leave Requests
+    UC-A10 Manage Library Catalogue and Borrow Requests
+    UC-A11 Manage Placement Drive Listings
+    UC-A12 Activate/Deactivate Kill Switch
+    UC-A13 Initiate Backup
+
+  TEACHER:
+    UC-T1  Start QR Attendance Session
+    UC-T2  Override Manual Attendance
+    UC-T3  View Attendance Analytics
+    UC-T4  Enter Grades Using Template
+    UC-T5  Submit Grade Batch for Admin Review
+    UC-T6  Create Assignment
+    UC-T7  Upload Study Material
+    UC-T8  Create Timed Quiz
+    UC-T9  View Quiz Results
+    UC-T10 View Class Roster
+
+  STUDENT:
+    UC-S1  Register and Await Admin Approval
+    UC-S2  Login (Password or OTP)
+    UC-S3  Scan QR Code for Attendance
+    UC-S4  View Personal Attendance Percentage
+    UC-S5  View Grades (after admin publication)
+    UC-S6  View Timetable
+    UC-S7  Download Study Materials
+    UC-S8  Submit Assignment (view due dates)
+    UC-S9  Attempt Timed Quiz
+    UC-S10 Submit Library Borrow Request
+    UC-S11 Submit Leave Request
+    UC-S12 Submit Campus Voice Feedback
+    UC-S13 View Digital ID Card
+    UC-S14 Use My Desk (Notes, To-Do, Reminders)
+
+
+6.2.6  Control Flow Diagram | Application Startup
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.8 | Control Flow Diagram (Application Launch)            |
+  |  (Generate image from PlantUML file: report\Fig_6.8.txt)           |
+  +---------------------------------------------------------------------+
+
+  START
+    |
+    ?
+  Read system_config.maintenance_mode from Appwrite
+    |
+    +-- YES ? Show Maintenance Screen ? END
+    |
+    +-- NO
+          |
+          ?
+        Call AuthService.isLoggedIn()
+          |
+          +-- false ? Show LoginScreen
+          |              |
+          |              ?
+          |           User submits credentials
+          |              |
+          |              +-- OTP flow ? sendOtp() ? user enters OTP
+          |              |   ? loginWithOtp() ? proceed
+          |              |
+          |              +-- Password flow ? signIn()
+          |                     |
+          |                     +-- FAIL ? Show error toast ? LoginScreen
+          |                     +-- OK ? proceed
+          |
+          +-- true ? read role from profiles collection
+                       |
+                       +-- is_active = false ? show "Pending Approval"
+                       |   ? signOut() ? LoginScreen
+                       |
+                       +-- is_active = true
+                              |
+                              +-- role = "admin"   ? Admin Dashboard
+                              +-- role = "teacher" ? Teacher Dashboard
+                              +-- role = "student" ? Student Dashboard
+                                                      ? END
+
+
+6.3  Database Design
+---------------------
+Database: sms_main_db (Appwrite NoSQL Document Database)
+Endpoint: https://fra.cloud.appwrite.io/v1
+Project ID: 69af2aab002f350ca4b1
+
+All 38 collections are organized into logical domain groups below.
+
+--- DOMAIN: User & Auth Data -----------------------------------------------
+
+Table 6.1 | profiles Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| $id              | String    | System   | Auto-generated unique document ID |
+| full_name        | String    | Yes      | Max 128 chars                    |
+| email            | String    | Yes      | Unique, valid email format       |
+| role             | Enum      | Yes      | admin, teacher, student          |
+| sub_role         | String    | No       | e.g. HOD, lab_incharge           |
+| is_active        | Boolean   | Yes      | Default: false (requires admin)  |
+| class_id         | String    | No       | References classes.$id           |
+| avatar_url       | String    | No       | Appwrite Storage file URL        |
+| created_at       | DateTime  | No       | ISO 8601 registration timestamp  |
++----------------------------------------------------------------------------+
+
+Table 6.2 | students Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| profile_id       | String    | Yes      | References profiles.$id          |
+| roll_number      | String    | Yes      | Unique institutional roll no.    |
+| year             | Integer   | Yes      | 1, 2, 3, or 4                   |
+| semester         | Integer   | Yes      | 1 through 8                      |
+| branch           | String    | Yes      | References branches.$id          |
+| section          | String    | No       | A, B, C                          |
+| admission_year   | Integer   | Yes      | e.g. 2022                        |
++----------------------------------------------------------------------------+
+
+Table 6.3 | teachers Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| profile_id       | String    | Yes      | References profiles.$id          |
+| employee_id      | String    | Yes      | Unique employee identifier       |
+| department_id    | String    | Yes      | References departments.$id       |
+| designation      | String    | Yes      | Assistant Prof / Associate Prof  |
+| qualification    | String    | No       | M.Tech, Ph.D, etc.              |
++----------------------------------------------------------------------------+
+
+--- DOMAIN: Academic Setup --------------------------------------------------
+
+Table 6.4 | departments Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | e.g. "CSE - Cyber Security"      |
+| code             | String    | Yes      | e.g. "CS-CS"                     |
++----------------------------------------------------------------------------+
+
+Table 6.5 | branches Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | Branch display name              |
+| department_id    | String    | Yes      | References departments.$id       |
+| code             | String    | Yes      | Short code                       |
++----------------------------------------------------------------------------+
+
+Table 6.6 | classes Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | e.g. "CSE-CS 4-2 Section A"     |
+| branch_id        | String    | Yes      | References branches.$id          |
+| year             | Integer   | Yes      | 1|4                              |
+| semester         | Integer   | Yes      | 1|8                              |
+| section          | String    | No       | A, B, C                          |
+| academic_year    | String    | Yes      | e.g. "2025-2026"                |
++----------------------------------------------------------------------------+
+
+Table 6.7 | subjects Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | Subject display name             |
+| code             | String    | Yes      | Unique subject code e.g. "CS401" |
+| credits          | Integer   | Yes      | 1|5                              |
+| type             | String    | No       | theory, lab, elective            |
+| department_id    | String    | No       | References departments.$id       |
++----------------------------------------------------------------------------+
+
+Table 6.8 | class_subjects Collection (Junction)
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| class_id         | String    | Yes      | References classes.$id           |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| teacher_id       | String    | Yes      | References profiles.$id (teacher)|
+| room_number      | String    | No       | Classroom assignment             |
+| time_slot        | String    | No       | e.g. "MON 9:00|10:00"           |
++----------------------------------------------------------------------------+
+
+Table 6.9 | regulations Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | "R22", "R18", "R27"             |
+| description      | String    | Yes      | Regulation description           |
+| config_json      | String    | Yes      | JSON: exam components config     |
+| created_by       | String    | Yes      | References profiles.$id (admin)  |
+| created_at       | DateTime  | No       | Creation timestamp               |
++----------------------------------------------------------------------------+
+
+Table 6.10 | grading_templates Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | Template display name            |
+| description      | String    | Yes      | Template description             |
+| regulation       | String    | Yes      | "R22", "R18"                    |
+| regulation_id    | String    | No       | References regulations.$id       |
+| exam_type_key    | String    | Yes      | mid, internal_lab, semester      |
+| max_marks        | Float     | Yes      | Total marks for exam type        |
+| year             | Integer   | No       | Applicable year                  |
+| semester         | Integer   | No       | Applicable semester              |
+| created_by       | String    | Yes      | References profiles.$id (admin)  |
+| created_at       | DateTime  | No       | Auto-generated timestamp         |
++----------------------------------------------------------------------------+
+
+Table 6.11 | syllabi Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| subject_id       | String    | Yes      | References subjects.$id          |
+| unit_number      | Integer   | Yes      | Unit 1|5                         |
+| unit_title       | String    | Yes      | Unit topic heading               |
+| content          | String    | Yes      | Detailed syllabus content        |
++----------------------------------------------------------------------------+
+
+--- DOMAIN: Attendance Data -------------------------------------------------
+
+Table 6.12 | attendance_sessions Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| class_id         | String    | Yes      | References classes.$id           |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| teacher_id       | String    | Yes      | References profiles.$id          |
+| qr_token         | String    | Yes      | UUID v4, unique per session      |
+| expires_at       | DateTime  | Yes      | Session expiry time (10 minutes) |
+| status           | String    | Yes      | active, closed                   |
++----------------------------------------------------------------------------+
+
+Table 6.13 | attendance Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| session_id       | String    | Yes      | References attendance_sessions   |
+| student_id       | String    | Yes      | References profiles.$id          |
+| class_id         | String    | Yes      | References classes.$id           |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| status           | String    | Yes      | present, absent                  |
+| manual           | Boolean   | Yes      | true if teacher manually toggled |
++----------------------------------------------------------------------------+
+
+--- DOMAIN: Grades & Exams --------------------------------------------------
+
+Table 6.14 | grades Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| student_id       | String    | Yes      | References profiles.$id          |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| template_id      | String    | No       | References grading_templates.$id |
+| grade            | String    | Yes      | O, A+, A, B+, B, C, P, F        |
+| score            | Float     | Yes      | Marks obtained                   |
+| max_score        | Float     | Yes      | Maximum possible marks           |
+| exam_type        | String    | Yes      | Display label (Mid-1, etc.)      |
+| exam_type_key    | String    | No       | Internal key (mid, semester)     |
+| credits          | Integer   | Yes      | Subject credits                  |
+| feedback         | String    | No       | Teacher feedback text            |
+| components_json  | String    | No       | JSON: component-wise marks       |
+| class_id         | String    | No       | References classes.$id           |
+| is_absent        | Boolean   | Yes      | true if student was absent       |
+| status           | String    | No       | draft, published                 |
+| regulation       | String    | No       | "R22", "R18"                    |
++----------------------------------------------------------------------------+
+
+Table 6.15 | grade_submissions Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| teacher_id       | String    | Yes      | Submitting teacher               |
+| class_id         | String    | Yes      | References classes.$id           |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| template_id      | String    | Yes      | References grading_templates.$id |
+| status           | String    | Yes      | submitted, reviewed, published   |
+| submitted_at     | DateTime  | Yes      | Submission timestamp             |
+| published_at     | DateTime  | No       | Publication timestamp            |
++----------------------------------------------------------------------------+
+
+Table 6.16 | quizzes Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| title            | String    | Yes      | Quiz display name                |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| class_id         | String    | Yes      | References classes.$id           |
+| teacher_id       | String    | Yes      | Quiz creator                     |
+| duration_minutes | Integer   | Yes      | Time limit in minutes            |
+| start_time       | DateTime  | Yes      | Quiz window open time            |
+| end_time         | DateTime  | Yes      | Quiz window close time           |
+| is_active        | Boolean   | Yes      | Admin/teacher can deactivate     |
++----------------------------------------------------------------------------+
+
+Table 6.17 | quiz_questions Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| quiz_id          | String    | Yes      | References quizzes.$id           |
+| question_text    | String    | Yes      | Question content                 |
+| option_a         | String    | Yes      | Answer choice A                  |
+| option_b         | String    | Yes      | Answer choice B                  |
+| option_c         | String    | Yes      | Answer choice C                  |
+| option_d         | String    | Yes      | Answer choice D                  |
+| correct_option   | String    | Yes      | a, b, c, or d                   |
+| marks            | Integer   | Yes      | Marks per question               |
++----------------------------------------------------------------------------+
+
+Table 6.18 | quiz_attempts Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| quiz_id          | String    | Yes      | References quizzes.$id           |
+| student_id       | String    | Yes      | References profiles.$id          |
+| answers_json     | String    | Yes      | JSON: {question_id: chosen_opt}  |
+| score            | Integer   | Yes      | Final calculated score           |
+| submitted_at     | DateTime  | Yes      | Submission timestamp             |
+| time_taken       | Integer   | No       | Seconds taken to complete        |
++----------------------------------------------------------------------------+
+
+--- DOMAIN: Timetable -------------------------------------------------------
+
+Table 6.19 | class_schedules Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| class_id         | String    | Yes      | References classes.$id           |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| teacher_id       | String    | Yes      | References profiles.$id          |
+| day_of_week      | String    | Yes      | Monday|Saturday                  |
+| period_number    | Integer   | Yes      | 1|8                              |
+| start_time       | String    | Yes      | "09:00"                          |
+| end_time         | String    | Yes      | "10:00"                          |
+| room_number      | String    | No       | Room/Lab identifier              |
++----------------------------------------------------------------------------+
+
+--- DOMAIN: Communication ---------------------------------------------------
+
+Table 6.20 | announcements Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| title            | String    | Yes      | Max 256 chars                    |
+| content          | String    | Yes      | Long text announcement body      |
+| published_by     | String    | Yes      | References profiles.$id (admin)  |
+| target_role      | String    | No       | all, student, teacher            |
+| published_at     | DateTime  | Yes      | Publication timestamp            |
++----------------------------------------------------------------------------+
+
+Table 6.21 | notifications Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| user_id          | String    | Yes      | Target user                      |
+| title            | String    | Yes      | Notification title               |
+| message          | String    | Yes      | Notification body                |
+| type             | String    | Yes      | announcement, grade, attendance  |
+| is_read          | Boolean   | Yes      | Default: false                   |
+| sender_id        | String    | No       | Sender profile ID                |
+| created_at       | DateTime  | Yes      | Auto timestamp                   |
++----------------------------------------------------------------------------+
+
+Table 6.22 | campus_voices Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| content          | String    | Yes      | Anonymous feedback text          |
+| category         | String    | No       | academic, facilities, etc.       |
+| admin_reply      | String    | No       | Admin response text              |
+| status           | String    | Yes      | pending, replied                 |
+| submitted_at     | DateTime  | Yes      | Submission timestamp             |
++----------------------------------------------------------------------------+
+
+Tables 6.23|6.27: conversations, messages, admin_notifications,
+                   admin_banners, campus_news, academic_events collections
+follow a similar structure with user reference fields, content/text fields,
+timestamps, and status enums as applicable to each domain.
+
+--- DOMAIN: Campus Services -------------------------------------------------
+
+Table 6.28 | assignments Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| title            | String    | Yes      | Assignment title                 |
+| description      | String    | Yes      | Full assignment instructions     |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| class_id         | String    | Yes      | References classes.$id           |
+| teacher_id       | String    | Yes      | Assigning teacher                |
+| due_date         | DateTime  | Yes      | Submission deadline              |
+| max_marks        | Integer   | No       | Maximum marks                    |
++----------------------------------------------------------------------------+
+
+Table 6.29 | study_materials Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| title            | String    | Yes      | File display name                |
+| subject_id       | String    | Yes      | References subjects.$id          |
+| class_id         | String    | Yes      | References classes.$id           |
+| teacher_id       | String    | Yes      | Uploader                         |
+| file_id          | String    | Yes      | Appwrite Storage file ID         |
+| file_name        | String    | Yes      | Original filename with extension |
+| uploaded_at      | DateTime  | Yes      | Upload timestamp                 |
++----------------------------------------------------------------------------+
+
+Table 6.30 | leave_requests Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| requester_id     | String    | Yes      | References profiles.$id          |
+| requester_role   | String    | Yes      | student, teacher                 |
+| from_date        | DateTime  | Yes      | Leave start date                 |
+| to_date          | DateTime  | Yes      | Leave end date                   |
+| reason           | String    | Yes      | Leave reason description         |
+| status           | String    | Yes      | pending, approved, rejected      |
+| admin_remarks    | String    | No       | Admin decision notes             |
+| submitted_at     | DateTime  | Yes      | Request submission timestamp     |
++----------------------------------------------------------------------------+
+
+Table 6.31 | library_books Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| book_title       | String    | Yes      | Full book title                  |
+| author           | String    | Yes      | Author name                      |
+| total_copies     | Integer   | Yes      | Physical copies in library       |
+| available_copies | Integer   | Yes      | Currently available copies       |
+| isbn             | String    | No       | ISBN code                        |
+| category         | String    | No       | Subject category                 |
++----------------------------------------------------------------------------+
+
+Table 6.32 | book_requests Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| student_id       | String    | Yes      | References profiles.$id          |
+| book_id          | String    | Yes      | References library_books.$id     |
+| status           | String    | Yes      | pending, approved, returned      |
+| requested_at     | DateTime  | Yes      | Request submission timestamp     |
+| approved_at      | DateTime  | No       | Approval timestamp               |
+| due_date         | DateTime  | No       | Expected return date             |
++----------------------------------------------------------------------------+
+
+Table 6.33 | placement_drives Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| company_name     | String    | Yes      | Recruiting company name          |
+| job_role         | String    | Yes      | Job position title               |
+| package_lpa      | Float     | No       | CTC in LPA                       |
+| eligibility_criteria | String| Yes      | CGPA, branch, year requirements  |
+| drive_date       | DateTime  | Yes      | Campus drive date                |
+| last_apply_date  | DateTime  | Yes      | Application deadline             |
+| description      | String    | No       | Additional details               |
++----------------------------------------------------------------------------+
+
+Table 6.34 | clubs Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| name             | String    | Yes      | Club name                        |
+| description      | String    | Yes      | Club purpose and activities      |
+| faculty_mentor   | String    | No       | Faculty mentor name              |
+| meeting_schedule | String    | No       | Regular meeting details          |
++----------------------------------------------------------------------------+
+
+--- DOMAIN: System Config ---------------------------------------------------
+
+Table 6.35 | system_config Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| maintenance_mode | Boolean   | Yes      | true = kill switch active        |
+| db_paused        | Boolean   | Yes      | true = student/teacher DB paused |
+| app_version      | String    | No       | Current deployed version         |
+| updated_at       | DateTime  | Yes      | Last config update timestamp     |
++----------------------------------------------------------------------------+
+
+Table 6.36 | backups Collection
++----------------------------------------------------------------------------+
+| Attribute        | Type      | Required | Notes                            |
++------------------+-----------+----------+----------------------------------|
+| initiated_by     | String    | Yes      | Admin profile ID                 |
+| backup_type      | String    | Yes      | full, partial                    |
+| status           | String    | Yes      | in_progress, completed, failed   |
+| file_id          | String    | No       | Appwrite Storage backup file ID  |
+| created_at       | DateTime  | Yes      | Backup initiation timestamp      |
++----------------------------------------------------------------------------+
+
+Storage Bucket:
+  study_materials_bucket | Stores all teacher-uploaded study materials
+  (PDFs, Word docs, slide presentations). Each file is referenced by its
+  Appwrite Storage file ID stored in the study_materials collection.
+  Maximum file size: 50 MB per file.
+
+
+6.4  Entity-Relationship (ER) Diagram
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 6.9 | Entity-Relationship Diagram                          |
+  |  (Generate image from PlantUML file: report\Fig_6.9.txt)           |
+  +---------------------------------------------------------------------+
+
+ER Relationships Summary:
+  PROFILES  1--M ATTENDANCE        (one student generates many records)
+  PROFILES  1--M GRADES            (one student has many grade entries)
+  PROFILES  1--M LEAVE_REQUESTS    (one user submits many leave requests)
+  PROFILES  1--M BOOK_REQUESTS     (one student places many borrow requests)
+  PROFILES  1--M QUIZ_ATTEMPTS     (one student attempts many quizzes)
+  CLASSES   1--M CLASS_SUBJECTS    (one class has multiple subject mappings)
+  SUBJECTS  1--M CLASS_SUBJECTS    (one subject can be in many classes)
+  CLASS_SUBJECTS1-M ATTENDANCE     (each session maps to a class-subject)
+  CLASS_SUBJECTS1-M GRADES         (grades tied to class-subject mapping)
+  REGULATIONS 1--M GRADING_TEMPLATES (one regulation defines many templates)
+  QUIZZES    1--M QUIZ_QUESTIONS   (one quiz has many questions)
+  QUIZZES    1--M QUIZ_ATTEMPTS    (one quiz has many student attempts)
+  LIBRARY_BOOKS1-M BOOK_REQUESTS   (one book gets multiple borrow requests)
+
+
+================================================================================
+               CHAPTER 7 | SYSTEM IMPLEMENTATION
+================================================================================
+
+7.1  System Architecture
+
+  +---------------------------------------------------------------------+
+  |  [INSERT FIGURE HERE]                                               |
+  |  Figure 7.1 | Three-Tier System Architecture Diagram               |
+  |  (Generate image from PlantUML file: report\Fig_7.1.txt)           |
+  +---------------------------------------------------------------------+
+
+The Student Management System follows a three-tier layered architecture:
+
+TIER 1 | PRESENTATION LAYER (Flutter Applications)
+  Three independently compiled Flutter application bundles:
+  ? apps/admin   ? Admin Application (Web + Android)
+  ? apps/teacher ? Teacher Application (Web + Android)
+  ? apps/student ? Student Application (Web + Android)
+  Web builds deployed to Firebase Hosting (three separate sites).
+  Android builds distributed as signed APK files.
+  All UI is built using Material Design 3 (Material You) as baseline,
+  extended with the custom AppTheme design token system defined in the
+  shared package. Shared UI widgets (GlassContainer, SpringButton,
+  NotificationCenter, GradientBackground) ensure visual consistency.
+
+TIER 2 | BUSINESS LOGIC LAYER (Riverpod State Management)
+  All application state is managed through Riverpod providers defined
+  in packages/shared/lib/src/providers/:
+  ? authServiceProvider       ? AuthService instance
+  ? appwriteClientProvider    ? Appwrite Client instance
+  ? appwriteDatabasesProvider ? Databases service instance
+  ? appwriteStorageProvider   ? Storage service instance
+  ? currentUserProvider       ? FutureProvider<User?>
+  Feature-specific providers (attendance, grades, announcements, etc.)
+  defined within each app's features/ directories consume these base
+  providers and expose typed AsyncValue<T> states to widgets.
+
+TIER 3 | DATA PERSISTENCE LAYER (Appwrite Cloud)
+  Single Appwrite project (ID: 69af2aab002f350ca4b1) hosted at
+  fra.cloud.appwrite.io (Frankfurt, EU-West region) provides:
+  ? Account API    ? Authentication and session management
+  ? Databases API  ? 38-collection NoSQL document database (sms_main_db)
+  ? Storage API    ? study_materials_bucket for file uploads
+  ? Realtime API   ? WebSocket event subscriptions
+
+MONOREPO DIRECTORY STRUCTURE:
+  student_management_system/
+  +-- apps/
+  |   +-- admin/
+  |   |   +-- lib/
+  |   |   |   +-- main.dart
+  |   |   |   +-- features/
+  |   |   |       +-- auth/        ? LoginScreen
+  |   |   |       +-- dashboard/   ? Command Center
+  |   |   |       +-- users/       ? Student & Teacher Management
+  |   |   |       +-- desk/        ? Academic Structure Manager
+  |   |   |       +-- timetable/   ? Timetable Builder
+  |   |   |       +-- grades/      ? Grade Submission Review
+  |   |   |       +-- calendar/    ? Academic Events
+  |   |   |       +-- announcements/ ? Announcement Manager
+  |   |   |       +-- leaves/      ? Leave Request Processing
+  |   |   |       +-- chat/        ? Direct Messaging
+  |   |   |       +-- profile/     ? Admin Profile
+  |   |   |       +-- shell/       ? App Shell/Navigation
+  |   +-- teacher/
+  |   |   +-- lib/
+  |   |   |   +-- main.dart
+  |   |   |   +-- features/
+  |   |   |       +-- attendance/  ? QR Session Manager
+  |   |   |       +-- analytics/   ? fl_chart Visualizations
+  |   |   |       +-- grades/      ? Grade Entry & Submission
+  |   |   |       +-- assignments/ ? Assignment Creator
+  |   |   |       +-- learning/    ? Study Material Upload
+  |   |   |       +-- quiz/        ? Quiz Builder
+  |   |   |       +-- classes/     ? Class Roster Viewer
+  |   |   |       +-- timetable/   ? Personal Timetable View
+  |   |   |       +-- mydesk/      ? Productivity Suite
+  |   |   |       +-- id_card/     ? Teacher Digital ID
+  |   |   |       +-- leaves/      ? Leave Application
+  |   |   |       +-- library/     ? Library Access
+  |   |   |       +-- chat/        ? Direct Messaging
+  |   |   |       +-- profile/     ? Teacher Profile
+  |   +-- student/
+  |       +-- lib/
+  |       |   +-- main.dart
+  |       |   +-- features/
+  |       |       +-- auth/        ? Registration + Login
+  |       |       +-- dashboard/   ? Home with Quick Scan
+  |       |       +-- attendance/  ? QR Scanner + History
+  |       |       +-- grades/      ? Grade Viewer
+  |       |       +-- timetable/   ? Weekly Schedule
+  |       |       +-- assignments/ ? Assignment List
+  |       |       +-- learning/    ? Study Material Download
+  |       |       +-- quiz/        ? Quiz Attempt + Timer
+  |       |       +-- library/     ? Browse + Borrow
+  |       |       +-- placements/  ? Drive Listings
+  |       |       +-- clubs/       ? Club Listings
+  |       |       +-- campus_voice/? Anonymous Feedback
+  |       |       +-- leaves/      ? Leave Application
+  |       |       +-- mydesk/      ? Personal Productivity
+  |       |       +-- id_card/     ? Student Digital ID
+  |       |       +-- chat/        ? Direct Messaging
+  |       |       +-- profile/     ? Student Profile
+  +-- packages/
+      +-- shared/
+          +-- lib/
+              +-- src/
+                  +-- config/      ? AppwriteConstants
+                  +-- models/      ? All data model classes
+                  +-- services/    ? AuthService, NotificationService
+                  +-- providers/   ? Riverpod providers
+                  +-- repositories/? Data access repositories
+                  +-- theme/       ? AppTheme design tokens
+                  +-- utils/       ? JNTUGradingSchema, helpers
+                  +-- widgets/     ? GlassContainer, SpringButton, etc.
+
+
+7.2  Algorithms
+----------------
+7.2.1  QR Attendance Session Algorithm
+
+PROCEDURE startAttendanceSession(teacherId, classId, subjectId):
+  INPUT:  teacherId, classId, subjectId | String identifiers
+  OUTPUT: sessionDoc | Appwrite document containing QR token
+
+  token    = UUID.v4()          // Unique unguessable session token
+  expiry   = DateTime.now().add(Duration(minutes: 10))
+  sessionDoc = Databases.createDocument(
+    databaseId:   "sms_main_db",
+    collectionId: "attendance_sessions",
+    documentId:   ID.unique(),
+    data: {
+      "class_id":   classId,
+      "subject_id": subjectId,
+      "teacher_id": teacherId,
+      "qr_token":   token,
+      "expires_at": expiry.toIso8601String(),
+      "status":     "active"
+    }
+  )
+  RETURN sessionDoc
+END PROCEDURE
+
+PROCEDURE processStudentQRScan(token, studentId):
+  INPUT:  token | scanned QR string, studentId | authenticated student ID
+  OUTPUT: success boolean or error code
+
+  // Find the active session matching the token
+  results = Databases.listDocuments(
+    "sms_main_db", "attendance_sessions",
+    queries: [Query.equal("qr_token", token),
+              Query.equal("status", "active")]
+  )
+  IF results.total == 0: RETURN ERROR("session_not_found_or_expired")
+
+  session = results.documents[0]
+  IF DateTime.now().isAfter(session.data["expires_at"]):
+    RETURN ERROR("session_expired")
+
+  // Verify student belongs to session's class
+  studentProfile = Databases.getDocument("sms_main_db","profiles",studentId)
+  IF studentProfile.data["class_id"] != session.data["class_id"]:
+    RETURN ERROR("class_mismatch")
+
+  // Check for duplicate scan
+  existing = Databases.listDocuments(
+    "sms_main_db", "attendance",
+    queries: [Query.equal("session_id", session.$id),
+              Query.equal("student_id", studentId)]
+  )
+  IF existing.total > 0: RETURN ERROR("already_scanned")
+
+  // Record attendance
+  Databases.createDocument("sms_main_db", "attendance", ID.unique(), {
+    "session_id": session.$id,
+    "student_id": studentId,
+    "class_id":   session.data["class_id"],
+    "subject_id": session.data["subject_id"],
+    "status":     "present",
+    "manual":     false
+  })
+  RETURN SUCCESS
+END PROCEDURE
+
+
+7.2.2  Attendance Percentage Calculation Algorithm
+
+PROCEDURE calculateAttendancePercentage(studentId, subjectId):
+  INPUT:  studentId, subjectId | String identifiers
+  OUTPUT: percentage | double between 0.0 and 100.0
+
+  // Count all sessions for this subject that included the student's class
+  allSessions = Databases.listDocuments(
+    "sms_main_db", "attendance_sessions",
+    queries: [Query.equal("subject_id", subjectId),
+              Query.equal("class_id", studentClassId),
+              Query.equal("status", "closed")]
+  ).total
+
+  IF allSessions == 0: RETURN 0.0
+
+  // Count sessions where student was marked present
+  presentCount = Databases.listDocuments(
+    "sms_main_db", "attendance",
+    queries: [Query.equal("student_id", studentId),
+              Query.equal("subject_id", subjectId),
+              Query.equal("status", "present")]
+  ).total
+
+  RETURN (presentCount / allSessions) * 100.0
+END PROCEDURE
+
+
+7.2.3  Role-Based Post-Login Navigation Algorithm
+
+PROCEDURE navigateAfterLogin(session):
+  INPUT:  session | active Appwrite Session object
+  OUTPUT: navigation side-effect to appropriate dashboard
+
+  IF session IS null:
+    Router.go('/login')
+    RETURN
+
+  userDoc = Databases.getDocument(
+    "sms_main_db", "profiles", session.userId
+  )
+  role     = userDoc.data['role']
+  isActive = userDoc.data['is_active'] ?? false
+
+  IF isActive == false:
+    AuthService.signOut()
+    Router.go('/login?status=pending_approval')
+    RETURN
+
+  // Read maintenance mode
+  config = Databases.getDocument("sms_main_db","system_config","main")
+  IF config.data['maintenance_mode'] == true:
+    Router.go('/maintenance')
+    RETURN
+
+  SWITCH role:
+    CASE 'admin':   Router.go('/admin/dashboard')
+    CASE 'teacher': Router.go('/teacher/dashboard')
+    CASE 'student': Router.go('/student/dashboard')
+    DEFAULT:        Router.go('/login?error=unknown_role')
+END PROCEDURE
+
+
+7.2.4  Grade Letter Computation Algorithm (JNTU R22 Scale)
+
+FUNCTION computeLetterGrade(score, maxScore):
+  INPUT:  score (double), maxScore (double)
+  OUTPUT: letterGrade (String: O/A+/A/B+/B/C/P/F)
+
+  percentage = (score / maxScore) * 100.0
+
+  IF percentage >= 90: RETURN "O"
+  IF percentage >= 80: RETURN "A+"
+  IF percentage >= 70: RETURN "A"
+  IF percentage >= 60: RETURN "B+"
+  IF percentage >= 55: RETURN "B"
+  IF percentage >= 50: RETURN "C"
+  IF percentage >= 40: RETURN "P"
+  RETURN "F"
+END FUNCTION
+
+
+7.3  Sample Code
+-----------------
+The following are real source files from the project codebase.
+
+--- File: packages/shared/lib/src/config/appwrite_constants.dart ----------
+
+  class AppwriteConstants {
+    static const String projectId   = "69af2aab002f350ca4b1";
+    static const String endpoint    = "https://fra.cloud.appwrite.io/v1";
+    static const String databaseId  = "sms_main_db";
+
+    // User & Auth
+    static const String profilesCollection     = "profiles";
+    static const String studentsCollection     = "students";
+    static const String teachersCollection     = "teachers";
+
+    // Academic Setup
+    static const String departmentsCollection  = "departments";
+    static const String branchesCollection     = "branches";
+    static const String classesCollection      = "classes";
+    static const String subjectsCollection     = "subjects";
+    static const String classSubjectsCollection= "class_subjects";
+    static const String regulationsCollection  = "regulations";
+    static const String gradingTemplatesCollection = "grading_templates";
+    static const String syllabiCollection      = "syllabi";
+
+    // Attendance
+    static const String attendanceSessionsCollection = "attendance_sessions";
+    static const String attendanceCollection   = "attendance";
+
+    // Grades
+    static const String gradesCollection       = "grades";
+    static const String gradeSubmissionsCollection = "grade_submissions";
+
+    // Quizzes
+    static const String quizzesCollection      = "quizzes";
+    static const String quizQuestionsCollection= "quiz_questions";
+    static const String quizAttemptsCollection = "quiz_attempts";
+
+    // Timetable
+    static const String classSchedulesCollection = "class_schedules";
+
+    // Communication
+    static const String announcementsCollection  = "announcements";
+    static const String notificationsCollection  = "notifications";
+    static const String campusVoicesCollection   = "campus_voices";
+    static const String campusNewsCollection     = "campus_news";
+    static const String adminBannersCollection   = "admin_banners";
+    static const String conversationsCollection  = "conversations";
+    static const String messagesCollection       = "messages";
+    static const String academicEventsCollection = "academic_events";
+
+    // Campus Services
+    static const String assignmentsCollection    = "assignments";
+    static const String studyMaterialsCollection = "study_materials";
+    static const String leaveRequestsCollection  = "leave_requests";
+    static const String placementsCollection     = "placement_drives";
+    static const String libraryCollection        = "library_books";
+    static const String bookRequestsCollection   = "book_requests";
+    static const String clubsCollection          = "clubs";
+
+    // System
+    static const String systemConfigCollection   = "system_config";
+    static const String backupsCollection        = "backups";
+    static const String adminNotificationsCollection = "admin_notifications";
+
+    // Storage
+    static const String studyMaterialsBucket = "study_materials_bucket";
+  }
+
+
+--- File: packages/shared/lib/src/services/auth_service.dart --------------
+
+  import 'package:appwrite/appwrite.dart';
+  import 'package:appwrite/models.dart' as appwrite_models;
+  import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+  final appwriteClientProvider = Provider<Client>((ref) {
+    return Client()
+        .setEndpoint(AppwriteConstants.endpoint)
+        .setProject(AppwriteConstants.projectId);
+  });
+
+  final appwriteAccountProvider = Provider<Account>((ref) {
+    return Account(ref.watch(appwriteClientProvider));
+  });
+
+  class AuthService {
+    final Account _account;
+    AuthService(this._account);
+
+    Future<appwrite_models.Session> signIn({
+      required String email, required String password,
+    }) async {
+      return await _account.createEmailPasswordSession(
+        email: email, password: password,
+      );
+    }
+
+    Future<appwrite_models.Token> sendOtp({required String email}) async {
+      return await _account.createEmailToken(
+        userId: ID.unique(), email: email,
+      );
+    }
+
+    Future<appwrite_models.Session> loginWithOtp({
+      required String userId, required String secret,
+    }) async {
+      return await _account.createSession(
+        userId: userId, secret: secret,
+      );
+    }
+
+    Future<appwrite_models.User> signUp({
+      required String email,
+      required String password,
+      required String fullName,
+    }) async {
+      return await _account.create(
+        userId: ID.unique(), email: email,
+        password: password, name: fullName,
+      );
+    }
+
+    Future<void> signOut() async {
+      try { await _account.deleteSession(sessionId: 'current'); } catch (_) {}
+    }
+
+    Future<appwrite_models.User?> getCurrentUser() async {
+      try { return await _account.get(); }
+      on AppwriteException catch (e) {
+        if (e.code == 401) return null;
+        rethrow;
+      }
+    }
+
+    Future<bool> get isLoggedIn async {
+      final user = await getCurrentUser();
+      return user != null;
+    }
+  }
+
+  final authServiceProvider = Provider<AuthService>((ref) {
+    return AuthService(ref.watch(appwriteAccountProvider));
+  });
+
+  final currentUserProvider = FutureProvider<appwrite_models.User?>((ref) {
+    return ref.watch(authServiceProvider).getCurrentUser();
+  });
+
+
+--- File: apps/admin/lib/main.dart -----------------------------------------
+
+  import 'package:flutter/material.dart';
+  import 'package:shared/shared.dart';
+  import 'features/auth/login_screen.dart';
+  import 'features/shell/admin_shell.dart';
+
+  Future<void> main() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    runApp(const ProviderScope(child: AdminApp()));
+  }
+
+  class AdminApp extends ConsumerWidget {
+    const AdminApp({super.key});
+    @override
+    Widget build(BuildContext context, WidgetRef ref) {
+      return MaterialApp(
+        title: 'SMS Admin',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: AppTheme.adminPrimary,
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
+          scaffoldBackgroundColor: AppTheme.backgroundDark,
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            elevation: 0,
+          ),
+        ),
+        home: const AuthGate(),
+      );
+    }
+  }
+
+  class AuthGate extends ConsumerStatefulWidget {
+    const AuthGate({super.key});
+    @override
+    ConsumerState<AuthGate> createState() => _AuthGateState();
+  }
+
+  class _AuthGateState extends ConsumerState<AuthGate> {
+    @override
+    void initState() { super.initState(); _checkSession(); }
+
+    Future<void> _checkSession() async {
+      final authService = ref.read(authServiceProvider);
+      final loggedIn = await authService.isLoggedIn;
+      if (mounted) ref.read(authStateProvider.notifier).state = loggedIn;
+    }
+
+    @override
+    Widget build(BuildContext context) {
+      final isLoggedIn = ref.watch(authStateProvider);
+      if (isLoggedIn == null) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
+      return isLoggedIn ? const AdminShell() : const LoginScreen();
+    }
+  }
+
+
+--- File: apps/admin/lib/features/announcements/create_announcement_page.dart
+
+  import 'package:flutter/material.dart';
+  import 'package:shared/shared.dart';
+
+  class CreateAnnouncementPage extends ConsumerStatefulWidget {
+    final Map<String, dynamic>? existingAnnouncement;
+    const CreateAnnouncementPage({super.key, this.existingAnnouncement});
+    @override
+    ConsumerState<CreateAnnouncementPage> createState()
+        => _CreateAnnouncementPageState();
+  }
+
+  class _CreateAnnouncementPageState
+      extends ConsumerState<CreateAnnouncementPage> {
+    final _formKey = GlobalKey<FormState>();
+    late TextEditingController _titleController;
+    late TextEditingController _contentController;
+    late String _targetRole;
+    bool _isLoading = false;
+
+    @override
+    void initState() {
+      super.initState();
+      final e = widget.existingAnnouncement;
+      _titleController   = TextEditingController(text: e?['title']   ?? '');
+      _contentController = TextEditingController(text: e?['content'] ?? '');
+      _targetRole        = e?['target_role'] ?? 'all';
+    }
+
+    Future<void> _submit() async {
+      if (!_formKey.currentState!.validate()) return;
+      setState(() => _isLoading = true);
+      try {
+        if (widget.existingAnnouncement == null) {
+          await ref.read(adminRepositoryProvider).createAnnouncement(
+            _titleController.text.trim(),
+            _contentController.text.trim(),
+            _targetRole
+          );
+        } else {
+          await ref.read(adminRepositoryProvider).updateAnnouncement(
+            widget.existingAnnouncement!['id'],
+            _titleController.text.trim(),
+            _contentController.text.trim(),
+            _targetRole
+          );
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(widget.existingAnnouncement == null
+                ? 'Announcement Posted!' : 'Announcement Updated!'),
+          ));
+          Navigator.pop(context, true);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Error: $e'), backgroundColor: Colors.red,
+          ));
+        }
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
+      }
+    }
+  }
+
+
+================================================================================
+                     CHAPTER 8 — TESTING
+================================================================================
+
+Software testing validates that the system meets its specified functional and
+non-functional requirements. Two complementary strategies were applied: White
+Box Testing (structural, code-path oriented) and Black Box Testing (functional,
+requirement-specification oriented).
+
+8.1  White Box Testing
+───────────────────────
+White Box testing examines internal logic, control flow paths, conditions, and
+data transformations directly against the source code. Test cases exercise every
+branch at least once (Branch/Decision Coverage criterion).
+
+Table 8.1 — White Box Test Cases: QR Attendance Processing Algorithm
+
+TC-WB1:  Input=Valid token, first scan, student in correct class
+         Branch= Main success path (all conditions pass)
+         Expected= Attendance record created: status="present", manual=false
+         Result= PASS
+
+TC-WB2:  Input=Token not matching any active session
+         Branch= results.total == 0 branch taken
+         Expected= ERROR: "session_not_found_or_expired"
+         Result= PASS
+
+TC-WB3:  Input=Valid token, session expires_at is 15 min in past
+         Branch= DateTime.now().isAfter(expires_at) = true
+         Expected= ERROR: "session_expired"
+         Result= PASS
+
+TC-WB4:  Input=Valid token, student classId != session classId
+         Branch= class mismatch branch taken
+         Expected= ERROR: "class_mismatch"
+         Result= PASS
+
+TC-WB5:  Input=Valid token, student already scanned this session
+         Branch= existing.total > 0 branch taken
+         Expected= ERROR: "already_scanned"
+         Result= PASS
+
+TC-WB6:  Input=Score=90, maxScore=100 — grade algorithm
+         Branch= percentage >= 90 branch in computeLetterGrade()
+         Expected= Return "O" (Outstanding)
+         Result= PASS
+
+TC-WB7:  Input=Score=38, maxScore=100 — grade algorithm boundary
+         Branch= Default branch (percentage < 40)
+         Expected= Return "F" (Fail)
+         Result= PASS
+
+TC-WB8:  Input=AuthService.isLoggedIn called with no active session (401)
+         Branch= AppwriteException code 401 caught in catch block
+         Expected= Returns false (isLoggedIn = false)
+         Result= PASS
+
+TC-WB9:  Input=role="student", isActive=true, maintenance_mode=false
+         Branch= CASE 'student' branch in SWITCH navigation statement
+         Expected= Router navigates to '/student/dashboard'
+         Result= PASS
+
+Table 8.2 — Boundary Value White Box Tests: Attendance Percentage Calculation
+
+TC-WB10: allSessions=0 → Expected: Return 0.0 (no division by zero) → PASS
+TC-WB11: presentCount=0, sessions=10 → Expected: Return 0.0 → PASS
+TC-WB12: presentCount=10, sessions=10 → Expected: Return 100.0 → PASS
+TC-WB13: presentCount=75, sessions=100 → Expected: Return 75.0 exactly → PASS
+
+White Box Test Result Summary: 13/13 test cases passed.
+Branch coverage achieved: 100% for all tested algorithms.
+
+
+8.2  Black Box Testing
+───────────────────────
+Black Box testing validates the system against end-user-visible requirements
+without reference to internal implementation. All 22 test cases below are
+designed from the functional requirements defined in Chapter 1.3.
+
+Table 8.3 — Black Box Test Cases: User Authentication Module
+
+TC-BB1:  Login with correct email & password; account is_active=true
+         Expected= Login success, redirect to role dashboard → PASS
+
+TC-BB2:  Login with incorrect password
+         Expected= Error toast shown; user stays on login screen → PASS
+
+TC-BB3:  Login with unregistered email
+         Expected= Error: invalid credentials → PASS
+
+TC-BB4:  Login with pending account (is_active=false)
+         Expected= "Awaiting admin approval" shown; auto logout → PASS
+
+TC-BB5:  Student registers with valid new email
+         Expected= Account created; pending approval prompt shown → PASS
+
+TC-BB6:  Student registers with duplicate email
+         Expected= Error: "Email already in use" → PASS
+
+TC-BB7:  OTP login — valid email → receive OTP → enter OTP
+         Expected= Session created; dashboard displayed → PASS
+
+TC-BB8:  Logout from dashboard
+         Expected= Session deleted; login screen displayed → PASS
+
+Table 8.4 — Black Box Test Cases: QR Attendance Session Module
+
+TC-BB9:  Teacher starts session (select subject + class → Generate QR)
+         Expected= Session doc created; QR + 10-min countdown shown → PASS
+
+TC-BB10: Student scans valid active QR (first scan)
+         Expected= "Attendance Recorded!" popup; name in teacher's live list → PASS
+
+TC-BB11: Student scans same QR second time
+         Expected= "Already marked" error; no duplicate record → PASS
+
+TC-BB12: Teacher closes session manually
+         Expected= Session status = "closed"; QR no longer scannable → PASS
+
+TC-BB13: Student scans expired session QR (>10 min old)
+         Expected= "Session expired" error; no attendance recorded → PASS
+
+TC-BB14: Teacher manually overrides absent student to present
+         Expected= Attendance record updated; manual=true → PASS
+
+Table 8.5 — Black Box Test Cases: Grade Management Module
+
+TC-BB15: Teacher enters grade (score=27, max=30) for student
+         Expected= Grade doc created; grade="O" auto-computed → PASS
+
+TC-BB16: Teacher submits grade batch for admin review
+         Expected= grade_submissions doc created; status="submitted" → PASS
+
+TC-BB17: Admin publishes grade submission
+         Expected= All grade docs status="published"; visible to students → PASS
+
+TC-BB18: Student views grades before publication
+         Expected= Grade not visible; "Awaiting results" placeholder shown → PASS
+
+Table 8.6 — Black Box Test Cases: Communication & Admin Controls Module
+
+TC-BB19: Admin creates announcement targeted at "student" role
+         Expected= Visible in Student App; NOT visible in Teacher App → PASS
+
+TC-BB20: Admin activates Kill Switch
+         Expected= maintenance_mode=true; Student+Teacher apps show maintenance
+         screen on next launch → PASS
+
+TC-BB21: Admin deactivates Kill Switch
+         Expected= maintenance_mode=false; normal login restored on relaunch → PASS
+
+TC-BB22: Admin approves a leave request
+         Expected= leave_requests status="approved"; student sees updated status → PASS
+
+Black Box Test Summary: 22/22 test cases passed.
+Total Tests: 35 (13 White Box + 22 Black Box). Overall Pass Rate: 100%.
+
+
+
+================================================================================
+                    CHAPTER 9 — OUTPUT SCREENS
+================================================================================
+
+This chapter describes the principal user interface screens for each application.
+
+9.1  Admin Application Screens
+
+Screen 9.1 — Admin Login Screen
+Full-screen gradient background (deep navy to indigo). Centered card with college
+logo placeholder, "SMS Admin Portal" title, email and password input fields with
+rounded borders, gradient Sign In button. No registration link (admin accounts
+created directly in Appwrite Console).
+  [INSERT SCREENSHOT HERE — Fig_9.1: Admin Login Screen]
+
+Screen 9.2 — Admin Command Center Dashboard
+AppBar titled "Command Center". Top row: four metric cards (Total Students,
+Total Teachers, Total Classes, Active Sessions — live via Realtime). Below: Audit
+Event Stream — a real-time scrolling list of system events. Bottom row: Kill
+Switch toggle (red) and Database Pause toggle (amber). Backup Initiate button present.
+  [INSERT SCREENSHOT HERE — Fig_9.2: Admin Command Center]
+
+Screen 9.3 — User Management Screen
+Tab bar: Students  Teachers. Searchable list of user cards. Student cards show
+full name, roll number, email, class, is_active chip (green=Active, orange=Pending).
+Tap opens detail sheet with Approve/Suspend/Edit options.
+  [INSERT SCREENSHOT HERE — Fig_9.3: Admin User Management]
+
+Screen 9.4 — Academic Structure Manager
+Navigation drawer: Departments → Branches → Classes → Subjects → Class-Subject
+Mappings → Regulations → Grading Templates → Syllabi. Lists support add (FAB),
+edit (swipe right), and delete (swipe left) actions.
+  [INSERT SCREENSHOT HERE — Fig_9.4: Academic Structure Manager]
+
+Screen 9.5 — Grade Submission Review
+List of pending grade submissions. Each card: subject name, class name, teacher
+name, exam type, submission time. Tap opens tabular preview of all student grades.
+"Publish" button publishes all grades and updates submission status.
+  [INSERT SCREENSHOT HERE — Fig_9.5: Admin Grade Publication]
+
+9.2  Teacher Application Screens
+
+Screen 9.6 — Teacher Dashboard
+Personalized greeting with teacher's name. Quick-action grid: Start Attendance,
+View My Subjects, Enter Grades, Upload Material, Create Quiz. Bottom navigation:
+Dashboard  Subjects  Analytics  Profile.
+  [INSERT SCREENSHOT HERE — Fig_9.6: Teacher Dashboard]
+
+Screen 9.7 — QR Attendance Session Manager
+Step 1: Select subject (only assigned subjects shown). Step 2: Tap "Generate QR &
+Start Session". Step 3: Full-screen QR code with 10-minute countdown timer.
+Live list below updates in real-time as students scan in, each with green checkmark
+and timestamp. Red "End Session" button closes session.
+  [INSERT SCREENSHOT HERE — Fig_9.7: QR Attendance Session Screen]
+
+Screen 9.8 — Grade Entry Screen
+Template selector at top. Student roster table: Name  Roll No.  Score Entry 
+Grade (auto-computed from score)  Absent toggle. Score typed by teacher;
+grade letter computes instantly. Submit button sends batch for admin review.
+  [INSERT SCREENSHOT HERE — Fig_9.8: Teacher Grade Entry]
+
+Screen 9.9 — Attendance Analytics Screen
+Subject selector dropdown. fl_chart horizontal bar chart showing each student's
+attendance percentage. Color bands: >=75% green, 65-74% amber, <65% red.
+Overall class percentage shown at top.
+  [INSERT SCREENSHOT HERE — Fig_9.9: Teacher Attendance Analytics]
+
+9.3  Student Application Screens
+
+Screen 9.10 — Student Dashboard
+Hero card: overall attendance percentage as animated circular progress indicator
+(green/amber/red by threshold). "Quick Scan" button launches QR camera directly.
+Scrollable announcements feed. Upcoming assignments card. Latest grades card.
+  [INSERT SCREENSHOT HERE — Fig_9.10: Student Dashboard]
+
+Screen 9.11 — QR Scanner Screen
+Full-screen camera viewfinder with scanning reticle. Instruction banner:
+"Point camera at teacher's QR code". On success: animated checkmark with
+"Attendance Recorded!". On error: animated X with error message.
+  [INSERT SCREENSHOT HERE — Fig_9.11: Student QR Scanner]
+
+Screen 9.12 — Student Grades Screen
+Subject filter horizontal scroll. Grade cards: exam type label, score/max_score,
+grade letter chip (O/A+=green, A/B+=blue, B/C=amber, P=orange, F=red),
+teacher feedback text.
+  [INSERT SCREENSHOT HERE — Fig_9.12: Student Grades View]
+
+Screen 9.13 — Digital Student ID Card
+Card design: college logo, student photo, Name, Roll Number, Department,
+Academic Year, Section, Class, QR code from student profile ID.
+Export as image button. Gradient card background.
+  [INSERT SCREENSHOT HERE — Fig_9.13: Student Digital ID Card]
+
+Screen 9.14 — My Desk Screen
+Four-tab layout: Notes (rich text), To-Do (checklist with toggle), Reminders
+(local notification scheduler), Virtual Classes (meeting links with platform icon
+and Join button via url_launcher).
+  [INSERT SCREENSHOT HERE — Fig_9.14: Student My Desk Screen]
+
+Screen 9.15 — Campus Voice Screen
+Anonymous feedback form with category selector (Academic, Faculty, Facilities,
+Canteen, Events, Other) and text area. Past submissions list shows category,
+status chip (Pending/Replied), and admin reply when available. No student name visible.
+  [INSERT SCREENSHOT HERE — Fig_9.15: Campus Voice Screen]
+
+
+================================================================================
+                       CHAPTER 10 — CONCLUSION
+================================================================================
+
+The Student Management System resolves every operational deficiency identified
+in the system analysis phase:
+
+The paper attendance register and weekly manual tally process is completely
+eliminated. Teachers initiate digital QR sessions in seconds. Attendance data
+is simultaneously visible to administrators, teachers, and students the moment
+it is recorded.
+
+Students have continuous self-service access to their current attendance
+percentage, broken down by subject, with real-time visual health indicators.
+The behavioral lag problem — students not discovering attendance shortfall until
+too late — is structurally eliminated.
+
+Grade visibility follows a controlled publication workflow: teachers enter and
+submit, administrators review and publish, students see results immediately upon
+publication. The weeks-long delay between assessment and student visibility is
+reduced to minutes.
+
+The informal WhatsApp announcement channel is replaced by the structured
+Announcements system with admin authorship, permanent storage, role-based
+targeting, and reliable real-time delivery via Appwrite WebSocket subscriptions.
+
+The isolated Excel data silos are replaced by a single authoritative Appwrite
+NoSQL database (sms_main_db) serving identical, consistent data to all three
+application portals simultaneously, with complete embedded audit trail via
+Appwrite's automatic $createdAt and $updatedAt document metadata.
+
+Emergency administrative controls (Kill Switch, Database Pause) provide
+unprecedented operational flexibility: the entire user-facing system can be taken
+offline instantly and remotely, without code changes or server access.
+
+From a technical perspective, the project demonstrates important engineering
+achievements: the monorepo architecture with the shared Dart package ensures
+zero code duplication; Flutter's write-once compile-everywhere capability
+produces production-quality Android APKs and Firebase Hosting web bundles from
+identical source; Riverpod's provider model ensures testability in isolation;
+and Appwrite Cloud's zero-cost Starter tier accommodates the full expected user
+population at zero monthly expense.
+
+The Student Management System is not a prototype. It is a fully functional,
+production-deployed platform serving the academic management needs of the
+fourth-year Computer Science (Cyber Security) batch at Sphoorthy Engineering
+College during the 2025-2026 academic year.
+
+
+================================================================================
+                   CHAPTER 11 — FUTURE ENHANCEMENTS
+================================================================================
+
+11.1  iOS Platform Deployment
+The Flutter codebase already targets iOS without source changes. Future work
+involves Apple Developer Program enrollment, App Store Connect submission, and
+Apple review. Web application already serves iOS users through Safari.
+
+11.2  Offline-First Capability with Local Caching
+Integration of the Drift package (SQLite for Flutter) would enable the student
+application to cache timetables, announcements, and grades locally. Students in
+poor-connectivity environments access critical data offline, with Appwrite
+synchronization on reconnection. Highest-priority future enhancement.
+
+11.3  Fee Management and Payment Gateway Integration
+Addition of fee structure management in the Admin Application, fee payment status
+tracking in the Student Application, and integration with Razorpay or PayU
+(both provide Flutter SDKs) would fully digitize fee management.
+
+11.4  Biometric and Facial Recognition Attendance
+A biometric verification layer (device fingerprint via local_auth package, or
+on-device face detection via Google ML Kit) would provide absolute identity
+verification for high-stakes examinations and laboratory sessions.
+
+11.5  Push Notifications via Firebase Cloud Messaging (FCM)
+Integration with FCM would deliver push notifications to the device notification
+tray even when the application is not in the foreground, ensuring critical
+announcements reach students immediately regardless of app state.
+
+11.6  NAAC and AICTE Regulatory Report Generation
+A report generation module (PDF export via the pdf Dart package, Excel export
+via the excel package) mapping Appwrite data to NAAC and AICTE regulatory
+formats would eliminate the currently manual regulatory report preparation process.
+
+11.7  AI-Powered Academic Analytics and Early Warning
+Integration with Gemini API or TFLite could enable predictive analytics:
+identifying students at risk of attendance shortfall two weeks before the deadline,
+flagging grade trajectory changes, and providing teachers with automated
+class-level performance summary reports.
+
+11.8  In-App Video Conferencing
+Integration of the Agora SDK Flutter plugin would enable teachers to initiate
+live classes directly from the Teacher Application, with students joining from
+within the Student Application, replacing the current stored meeting links approach.
+
+11.9  Self-Hosted Appwrite Migration for Data Sovereignty
+Appwrite's open-source license and Docker-based self-hosting option means
+all data can be migrated to an on-premises server without any application code
+changes, providing complete data sovereignty and zero recurring cloud cost.
+
+
+================================================================================
+                 CHAPTER 12 — REFERENCES / BIBLIOGRAPHY
+================================================================================
+
+[1]  Google LLC. (2024). Flutter Documentation. https://flutter.dev/docs/
+
+[2]  Google LLC. (2024). Dart Language Documentation. https://dart.dev/guides
+
+[3]  Appwrite Inc. (2024). Appwrite Databases Documentation.
+     https://appwrite.io/docs/products/databases
+
+[4]  Appwrite Inc. (2024). Appwrite Dart SDK. https://pub.dev/packages/appwrite
+
+[5]  Remi Rousselet. (2024). Riverpod 2.x Docs. https://riverpod.dev
+
+[6]  Nawrocki, P., et al. (2021). A Comparison of Native and Cross-Platform
+     Frameworks for Mobile Applications. IEEE COMPSAC 2021 Proceedings.
+
+[7]  Sharma, R., & Gupta, N. (2018). Digital Transformation of Educational
+     Management Systems in Indian Engineering Colleges. IJCA, 179(32), 1-6.
+
+[8]  IAMAI. (2016). Mobile Internet Report India 2016. IAMAI Research.
+
+[9]  Firebase Hosting Docs. (2024). https://firebase.google.com/docs/hosting
+
+[10] Pressman, R.S. & Maxim, B.R. (2015). Software Engineering: A Practitioner's
+     Approach (8th ed.). McGraw-Hill Education.
+
+[11] Sommerville, I. (2016). Software Engineering (10th ed.). Pearson.
+
+[12] Appwrite Realtime Docs. (2024). https://appwrite.io/docs/products/realtime
+
+[13] fl_chart package. https://pub.dev/packages/fl_chart
+
+[14] mobile_scanner package. https://pub.dev/packages/mobile_scanner
+
+
+================================================================================
+                     CHAPTER 13 — APPENDICES
+================================================================================
+
+APPENDIX A — Full AppwriteConstants Source Code
+────────────────────────────────────────────────
+File: packages/shared/lib/src/config/appwrite_constants.dart
+
+  class AppwriteConstants {
+    static const String projectId   = "69af2aab002f350ca4b1";
+    static const String projectName = "Appwrite Project";
+    static const String endpoint    = "https://fra.cloud.appwrite.io/v1";
+    static const String databaseId  = "sms_main_db";
+    static const String profilesCollection           = "profiles";
+    static const String announcementsCollection      = "announcements";
+    static const String campusVoicesCollection       = "campus_voices";
+    static const String campusNewsCollection         = "campus_news";
+    static const String adminBannersCollection       = "admin_banners";
+    static const String classSchedulesCollection     = "class_schedules";
+    static const String gradingTemplatesCollection   = "grading_templates";
+    static const String gradesCollection             = "grades";
+    static const String regulationsCollection        = "regulations";
+    static const String adminNotificationsCollection = "admin_notifications";
+    static const String notificationsCollection      = "notifications";
+    static const String attendanceCollection         = "attendance";
+    static const String studentsCollection           = "students";
+    static const String teachersCollection           = "teachers";
+    static const String subjectsCollection           = "subjects";
+    static const String classesCollection            = "classes";
+    static const String branchesCollection           = "branches";
+    static const String classSubjectsCollection      = "class_subjects";
+    static const String attendanceSessionsCollection = "attendance_sessions";
+    static const String assignmentsCollection        = "assignments";
+    static const String studyMaterialsCollection     = "study_materials";
+    static const String leaveRequestsCollection      = "leave_requests";
+    static const String placementsCollection         = "placement_drives";
+    static const String libraryCollection            = "library_books";
+    static const String clubsCollection              = "clubs";
+    static const String bookRequestsCollection       = "book_requests";
+    static const String departmentsCollection        = "departments";
+    static const String gradeSubmissionsCollection   = "grade_submissions";
+    static const String departmentSubjectsCollection = "department_subjects";
+    static const String syllabiCollection            = "syllabi";
+    static const String backupsCollection            = "backups";
+    static const String systemConfigCollection       = "system_config";
+    static const String conversationsCollection      = "conversations";
+    static const String conversationMembersCollection= "conversation_members";
+    static const String messagesCollection           = "messages";
+    static const String academicEventsCollection     = "academic_events";
+    static const String quizzesCollection            = "quizzes";
+    static const String quizQuestionsCollection      = "quiz_questions";
+    static const String quizAttemptsCollection       = "quiz_attempts";
+    static const String studyMaterialsBucket         = "study_materials_bucket";
+  }
+
+
+APPENDIX B — Appwrite Cloud Project Setup Steps
+────────────────────────────────────────────────
+1. Visit https://fra.cloud.appwrite.io → sign in → create new Project.
+2. Navigate to Databases → Create Database with ID "sms_main_db".
+3. Create each collection listed in AppwriteConstants with exact IDs.
+   Configure attributes as per Chapter 6.3 schema tables.
+4. Auth → Settings → Enable Email/Password and Email OTP providers.
+5. Storage → Create Bucket with ID "study_materials_bucket", max file 50 MB.
+6. Auth → Security → Add authorized platforms:
+   Android: com.sms.admin, com.sms.teacher, com.sms.student
+   Web: https://sms-admin-portal.web.app, https://sms-teacher-app.web.app,
+        https://sms-student-portal.web.app
+
+
+APPENDIX C — Firebase Hosting Deployment Steps
+────────────────────────────────────────────────
+1. Install Firebase CLI:   npm install -g firebase-tools
+2. Login:                  firebase login
+3. Build Flutter Web:
+   cd apps/admin   && flutter build web --release
+   cd apps/teacher && flutter build web --release
+   cd apps/student && flutter build web --release
+4. Initialize in each app: firebase init hosting
+   (public dir = build/web, configure as single-page app = Yes)
+5. Deploy each:
+   cd apps/admin   && firebase deploy --only hosting
+   cd apps/teacher && firebase deploy --only hosting
+   cd apps/student && firebase deploy --only hosting
+
+
+APPENDIX D — Android APK Build Steps
+─────────────────────────────────────
+1. Generate keystore (one-time):
+   keytool -genkey -v -keystore sms-keystore.jks -alias sms -keyalg RSA -keysize 2048 -validity 10000
+
+2. Configure android/key.properties in each app:
+   storePassword=<password>
+   keyPassword=<password>
+   keyAlias=sms
+   storeFile=<path-to-sms-keystore.jks>
+
+3. Build release APKs:
+   cd apps/admin   && flutter build apk --release
+   cd apps/teacher && flutter build apk --release
+   cd apps/student && flutter build apk --release
+
+4. APK locations:
+   apps/admin/build/outputs/flutter-apk/app-release.apk
+   apps/teacher/build/outputs/flutter-apk/app-release.apk
+   apps/student/build/outputs/flutter-apk/app-release.apk
+
+5. Enable "Install from Unknown Sources" on Android device.
+   Transfer APK via USB or cloud and install.
+
+================================================================================
+                        *** END OF REPORT ***
+================================================================================

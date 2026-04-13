@@ -1,0 +1,104 @@
+@startuml Fig_6.7_ER_Diagram
+skinparam monochrome true
+hide circle
+skinparam linetype ortho
+
+entity "User" as user {
+  * user_id : varchar <<PK>>
+  --
+  name : varchar
+  email : varchar
+  role : enum (ADMIN, TEACHER, STUDENT)
+  avatar_url : varchar
+  created_at : datetime
+}
+
+entity "Student Profile" as profile_student {
+  * profile_id : varchar <<PK>>
+  --
+  user_id : varchar <<FK>>
+  roll_number : varchar
+  department_id : varchar <<FK>>
+  branch_id : varchar <<FK>>
+  current_semester : varchar
+  current_section : varchar
+}
+
+entity "Teacher Profile" as profile_teacher {
+  * profile_id : varchar <<PK>>
+  --
+  user_id : varchar <<FK>>
+  employee_id : varchar
+  designation : varchar
+  department_id : varchar <<FK>>
+}
+
+entity "Department" as dept {
+  * department_id : varchar <<PK>>
+  --
+  department_name : varchar
+  department_code : varchar
+}
+
+entity "Subject" as subj {
+  * subject_id : varchar <<PK>>
+  --
+  subject_code : varchar
+  subject_name : varchar
+  credits : int
+  department_id : varchar <<FK>>
+}
+
+entity "Teacher Subject Assignment" as tsa {
+  * assignment_id : varchar <<PK>>
+  --
+  teacher_id : varchar <<FK>>
+  subject_id : varchar <<FK>>
+}
+
+entity "Attendance Session" as attd_session {
+  * session_id : varchar <<PK>>
+  --
+  teacher_id : varchar <<FK>>
+  subject_id : varchar <<FK>>
+  class_id : varchar
+  start_time : datetime
+  end_time : datetime
+  is_active : boolean
+  qr_seed : varchar
+}
+
+entity "Attendance Record" as attd_record {
+  * record_id : varchar <<PK>>
+  --
+  session_id : varchar <<FK>>
+  student_id : varchar <<FK>>
+  scan_time : datetime
+  is_valid : boolean
+}
+
+entity "Grade Entry" as grades {
+  * grade_id : varchar <<PK>>
+  --
+  student_id : varchar <<FK>>
+  subject_id : varchar <<FK>>
+  exam_type : varchar
+  marks_obtained : decimal
+  total_marks : decimal
+}
+
+user ||--o| profile_student
+user ||--o| profile_teacher
+profile_student }o--|| dept
+profile_teacher }o--|| dept
+dept ||--o{ subj
+profile_teacher ||--o{ tsa
+subj ||--o{ tsa
+profile_teacher ||--o{ attd_session
+subj ||--o{ attd_session
+attd_session ||--o{ attd_record
+profile_student ||--o{ attd_record
+profile_student ||--o{ grades
+subj ||--o{ grades
+
+@enduml

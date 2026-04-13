@@ -1,0 +1,36 @@
+@startuml Fig_6.2_Sequence_Diagram
+skinparam monochrome true
+autonumber
+
+actor Student as std
+participant "Student App" as app
+participant "Device Camera" as cam
+participant "Realtime Service\n(Appwrite)" as auth
+database "Appwrite DB" as db
+actor Teacher as tch
+
+tch -> auth : Create Attendance Session
+auth -> db : Insert Session Document
+auth -> tch : Return Session ID & Seed QR
+tch -> tch : Display QR Code
+
+std -> app : Tap 'Quick Scan'
+app -> cam : Request Camera Access
+cam --> app : Access Granted
+app -> cam : Activate Scanner
+
+std -> cam : Scan QR displayed by Teacher
+cam --> app : Return QR Payload (SessionId + Seed)
+app -> app : Decrypt Payload locally
+app -> auth : Validate Session Activity (Appwrite Function)
+auth -> db : Query Active Session
+db --> auth : Session Valid
+auth --> app : Authorize Scan
+
+app -> db : Create AttendanceRecord(timestamp, studentId)
+db --> app : Record Created successfully
+db -->> tch : Broadcast Record insertion (Realtime Channel)
+tch -> tch : Update Live Attendance UI
+app --> std : Display Success Animation
+
+@enduml
